@@ -346,6 +346,28 @@ def index_source_preflight_cmd(snapshot: Path, expected_sha256: str, positions: 
     click.echo(json.dumps(report, sort_keys=True, ensure_ascii=False, allow_nan=False))
 
 
+@cli.command("index-source-material", short_help="Prepare private typed index-row material")
+@click.option("--snapshot", type=click.Path(path_type=Path), required=True)
+@click.option("--sha256", "expected_sha256", required=True, help="External SHA-256 of exact snapshot bytes")
+@click.option("--position", "positions", multiple=True, required=True, help="Explicit UUID:positive-sequence; repeat as needed")
+@click.option("--report", "report_path", type=click.Path(path_type=Path), required=True, help="Previously reviewed summary preflight report")
+@click.option("--report-sha256", required=True, help="External SHA-256 of exact reviewed report bytes")
+@click.option("--output", type=click.Path(path_type=Path), required=True, help="New file in an owned mode-0700 private directory")
+def index_source_material_cmd(snapshot: Path, expected_sha256: str, positions: tuple[str, ...], report_path: Path, report_sha256: str, output: Path) -> None:
+    """Write verified typed index rows privately, never authored line bytes."""
+    from .index_source_material import prepare_material, write_private_material, IndexSourceMaterialError
+    from .index_source_preflight import parse_position
+
+    try:
+        material = prepare_material(snapshot, expected_sha256, [parse_position(value) for value in positions], report_path, report_sha256)
+        digest = write_private_material(output, material)
+    except IndexSourceMaterialError as exc:
+        raise click.ClickException(str(exc)) from exc
+    except (OSError, ValueError, TypeError, RecursionError) as exc:
+        raise click.ClickException("private index source material refused") from exc
+    click.echo(json.dumps({"material_sha256": digest}, sort_keys=True))
+
+
 def _record_event(
     event: dict,
     *,

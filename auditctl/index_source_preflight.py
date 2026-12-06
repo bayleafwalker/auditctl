@@ -13,7 +13,7 @@ import sqlite3
 import uuid
 from contextlib import closing
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from . import db
 from .central import prepare_observation
@@ -128,10 +128,17 @@ def _cell(value: Any) -> list[Any]:
     raise IndexSourcePreflightError("unsupported SQLite stored value type")
 
 
-def _row_hash(row: sqlite3.Row) -> str:
+def _row_material(row: sqlite3.Row) -> dict[str, Any]:
     columns = sorted(row.keys())
-    value = {"domain": _ROW_DOMAIN, "columns": columns, "values": [_cell(row[c]) for c in columns]}
-    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+    return {"domain": _ROW_DOMAIN, "columns": columns, "values": [_cell(row[c]) for c in columns]}
+
+
+def _row_material_bytes(value: dict[str, Any]) -> bytes:
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def _row_hash(row: sqlite3.Row) -> str:
+    return hashlib.sha256(_row_material_bytes(_row_material(row))).hexdigest()
 
 
 def _validation(row: sqlite3.Row) -> tuple[str, str | None]:
@@ -147,7 +154,7 @@ def _validation(row: sqlite3.Row) -> tuple[str, str | None]:
     return "valid-current", None
 
 
-def _report(conn: sqlite3.Connection, digest: str, byte_count: int, positions: list[tuple[str, int]]) -> dict[str, Any]:
+def _report(conn: sqlite3.Connection, digest: str, byte_count: int, positions: list[tuple[str, int]], *, capture: Callable[[dict, dict], None] | None = None) -> dict[str, Any]:
     version = _schema(conn)
     if conn.execute("PRAGMA integrity_check(1)").fetchall() != [("ok",)]:
         raise IndexSourcePreflightError("index source failed SQLite integrity checking")
@@ -173,6 +180,8 @@ def _report(conn: sqlite3.Connection, digest: str, byte_count: int, positions: l
         covered.append({**pos, "event_id": event_id, "index_row_sha256": _row_hash(row),
                         "validation": validation, "validation_reason": reason,
                         "raw_line_available": False, "raw_line_sha256": None})
+        if capture is not None:
+            capture(covered[-1], _row_material(row))
     return {
         "schema_version": "auditctl-index-source-preflight/v1",
         "qualification": "index-only-observation-not-authored-shard",
@@ -191,7 +200,7 @@ def _report(conn: sqlite3.Connection, digest: str, byte_count: int, positions: l
     }
 
 
-def preflight(snapshot: Path, expected_sha256: str, positions: list[tuple[str, int]]) -> dict[str, Any]:
+def _inspect(snapshot: Path, expected_sha256: str, positions: list[tuple[str, int]], *, capture: Callable[[dict, dict], None] | None = None) -> dict[str, Any]:
     """Bind exact standalone SQLite bytes and read only requested positions."""
     selected = _positions(positions)
     if not isinstance(expected_sha256, str) or not _HEX.fullmatch(expected_sha256):
@@ -212,6 +221,11 @@ def preflight(snapshot: Path, expected_sha256: str, positions: list[tuple[str, i
             conn.deserialize(raw)
             conn.execute("PRAGMA trusted_schema=OFF")
             conn.execute("PRAGMA query_only=ON")
-            return _report(conn, digest, len(raw), selected)
+            return _report(conn, digest, len(raw), selected, capture=capture)
     except (sqlite3.Error, UnicodeError, RecursionError) as exc:
         raise IndexSourcePreflightError("invalid frozen index source schema or bytes") from exc
+
+
+def preflight(snapshot: Path, expected_sha256: str, positions: list[tuple[str, int]]) -> dict[str, Any]:
+    """Report selected positions without exposing any stored row material."""
+    return _inspect(snapshot, expected_sha256, positions)
