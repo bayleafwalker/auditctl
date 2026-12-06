@@ -97,7 +97,7 @@ class AuditGroup(click.Group):
         ("Daily", ("add",)),
         ("Inspect", ("list", "render")),
         ("Maintain", ("rebuild",)),
-        ("Plumbing", ("semantic-replay", "source-preflight")),
+        ("Plumbing", ("semantic-replay", "source-preflight", "source-diagnostics", "index-source-preflight")),
     )
 
     def format_commands(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
@@ -312,6 +312,35 @@ def source_preflight_cmd(manifest_path: Path, manifest_sha256: str) -> None:
 
     try:
         report = preflight(manifest_path, manifest_sha256)
+    except (OSError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(report, sort_keys=True, ensure_ascii=False, allow_nan=False))
+
+
+@cli.command("source-diagnostics", short_help="Diagnose frozen source incompatibilities")
+@click.option("--manifest", "manifest_path", type=click.Path(path_type=Path), required=True)
+@click.option("--manifest-sha256", required=True)
+def source_diagnostics_cmd(manifest_path: Path, manifest_sha256: str) -> None:
+    """Diagnose exact frozen bytes without qualifying them for import."""
+    from .source_diagnostics import diagnose_manifest
+
+    try:
+        report = diagnose_manifest(manifest_path, manifest_sha256)
+    except (OSError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(report, sort_keys=True, ensure_ascii=False, allow_nan=False))
+
+
+@cli.command("index-source-preflight", short_help="Inspect a frozen historical SQLite index")
+@click.option("--snapshot", type=click.Path(path_type=Path), required=True)
+@click.option("--sha256", "expected_sha256", required=True, help="External SHA-256 of exact snapshot bytes")
+@click.option("--position", "positions", multiple=True, required=True, help="Explicit UUID:positive-sequence; repeat as needed")
+def index_source_preflight_cmd(snapshot: Path, expected_sha256: str, positions: tuple[str, ...]) -> None:
+    """Report index-only source coverage; never assert authored shard bytes."""
+    from .index_source_preflight import parse_position, preflight
+
+    try:
+        report = preflight(snapshot, expected_sha256, [parse_position(value) for value in positions])
     except (OSError, ValueError) as exc:
         raise click.ClickException(str(exc)) from exc
     click.echo(json.dumps(report, sort_keys=True, ensure_ascii=False, allow_nan=False))

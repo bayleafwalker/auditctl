@@ -85,3 +85,55 @@ request context and is not embedded in ordinary shard events. The report sets
 overlay validation remains the owner of Git blob and protected-tail provenance
 verification, while Sprintctl remains the owner of destination admission,
 authority storage, import receipts and cutover protocol.
+
+## Incompatible historical source diagnosis
+
+When strict preflight refuses an older source, run a separate read-only
+command against the same immutable manifest:
+
+```sh
+auditctl source-diagnostics \
+  --manifest /private/review/frozen-sources.json \
+  --manifest-sha256 <sha256-of-exact-manifest-bytes>
+```
+
+This reports every framed line's raw byte fingerprint and, when parseable,
+observed stable event identity and producer position. It counts current
+validator refusals, including historical empty runtime-session strings, and
+reports observed duplicate/conflicting identities, producer tuples,
+idempotency keys and missing producer ranges. It does not normalize those
+strings to null, reconstruct central records, or omit invalid rows. Invalid
+JSON/non-object rows remain bound by original raw-line hash. The strict
+manifest and file bounds, byte digests and line framing still apply; changed
+or unavailable bytes fail without producing a partial report.
+
+The result is always `qualification=diagnostic-only`. `current-valid` means
+only that the current event/central validator accepted the parsed event; it
+is not source digest-domain qualification or destination admission. Observed
+producer positions are not accepted sequence coverage. The strict preflight
+remains unchanged. Reconcile incompatible rows using explicitly reviewed
+historical representations rather than weakening ordinary ingestion.
+
+## Index-only historical positions
+
+A missing authored shard line can have a surviving row in the current or
+retained historical SQLite index. Freeze that database through the SQLite
+backup API to a new private standalone DELETE-journal snapshot, retaining
+its SHA-256 separately. Select only the explicitly investigated positions:
+
+```sh
+auditctl index-source-preflight --snapshot /private/review/index.sqlite \
+  --sha256 <sha256-of-exact-snapshot-bytes> \
+  --position 40b89732-b2c7-4f60-98c2-199a960c2a20:7
+```
+
+Repeat `--position` for each unique UUID/sequence. The source reader accepts
+known historical index shapes (versions 2 and 4), validates the frozen file,
+schema, row identities and requested selection, and binds all stored fields
+with type-tagged `auditctl-index-row/v1` SHA-256 digests. It does not open the
+configured ledger, mutate source, infer missing fields, or substitute a
+reconstructed NDJSON line. `raw_line_available=false` and
+`raw_line_sha256=null` remain explicit even for a row accepted by the current
+validator. Missing requested rows and historical validator refusals remain
+visible. This is separate index-only evidence, never an authored-shard
+qualification or cutover authority.
