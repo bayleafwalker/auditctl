@@ -137,3 +137,70 @@ reconstructed NDJSON line. `raw_line_available=false` and
 validator. Missing requested rows and historical validator refusals remain
 visible. This is separate index-only evidence, never an authored-shard
 qualification or cutover authority.
+
+### Opt-in private exact index-row material
+
+The default `index-source-preflight` report remains unchanged and does not
+contain complete stored values. A later reviewed historical mapping may need
+those exact values. In a **private, owner-controlled directory outside shared
+artifacts and Git**, retain the exact preflight report bytes and independently
+record their SHA-256. For example, with a previously frozen index snapshot and
+one explicitly reviewed selection:
+
+```sh
+# Create the private directory separately, mode 0700, outside Git or a share.
+auditctl index-source-material \
+  --snapshot /private/review/index.sqlite \
+  --sha256 <sha256-of-exact-snapshot-bytes> \
+  --position <reviewed-uuid>:<reviewed-sequence> \
+  --report /private/review/index-preflight.json \
+  --report-sha256 <sha256-of-exact-reviewed-report-bytes> \
+  --output /private/review/index-material.json
+```
+
+Repeat the same explicit positions supplied to preflight. The carrier reads
+the exact named report and frozen snapshot, independently verifies the report
+SHA-256, re-runs the existing schema, snapshot, position and identity checks
+in the same in-memory SQLite snapshot, and requires the complete regenerated
+summary to equal the reviewed one. It refuses missing positions, changed
+selection, source/report drift and unsupported source shapes rather than emit
+partial material. A matching report digest does not authenticate its author's
+review; that is the later operator/import authority's responsibility.
+
+The closed `auditctl-index-source-material/v1` artifact binds exact snapshot
+and report digests, source schema version, original row position and the
+source preflight row, plus all stored columns and type-tagged values. Its
+`row_material` object has exactly the existing `auditctl-index-row/v1`
+digest basis: sorted column names paired with `null`, `text`, base64
+`blob`, decimal-string `integer`, or hexadecimal-string `real` cells.
+Original stored text, including JSON whitespace and the historical empty
+session string, is not normalized. The carrier verifies every complete typed
+row against the existing independently held report's row SHA-256 and checks
+the exact source schema/identity. The internal material verifier can repeat
+that comparison against the separately held report bytes and digest.
+The material digest is a distinct SHA-256 of the exact canonical artifact;
+keep it separately if later re-verifying the artifact. File bounds are 64
+MiB each for report and material, in addition to the existing source and
+selection bounds. Exceeding a bound refuses without publishing material.
+
+**This artifact contains potentially private stored data.** The command
+requires a newly named output in an existing user-owned mode-0700 directory
+and produces a mode-0600 file. The file is fully written and fsynced before
+a create-only same-directory link; existing files and symlinks are never
+replaced. On success stdout contains only the material SHA-256 receipt,
+not typed rows, identifiers, private paths or counts. Ordinary errors have no
+row content. A process killed before publication can leave a mode-0600
+temporary file in that private directory; inspect it locally, retain or
+dispose of it only under the approved private evidence policy. A failure
+after the final link but before directory fsync reports durability unknown;
+verify a possible existing complete artifact and do not overwrite it.
+Never publish, commit, or put carrier contents into chat or shared artifacts.
+
+This carrier **does not create or recover authored NDJSON**. It retains
+`raw_line_available=false`, `raw_line_sha256=null` and explicit negative
+authority/cutover/stream-completeness flags. No originally absent authored
+digest, class, payload, run, grant or producer record is inferred from
+stored values. Source validation status is the original summary's
+classification, including current-rejected rows; it is not destination
+admission. The separate operator decision on historical loss and complete
+destination manifest reconciliation remains required.

@@ -1,0 +1,58 @@
+{
+  "schema_version": "test-context/v1",
+  "id": "auditctl.s4.index-source-material",
+  "owner_repo": "auditctl",
+  "subject": "private index-only material without authored record authority",
+  "contract_ref": {
+    "doc_id": "auditctl.audit-write-and-rebuild",
+    "revision": "git:47f58d21bfb3fb312b795dc5c226190af3cecc97"
+  },
+  "source_of_truth": "externally hash-bound standalone SQLite snapshot and prior source preflight; index does not replace authored shard",
+  "depth": 2,
+  "backends": ["sqlite", "local-filesystem"],
+  "actors": ["private material operator", "competing material process"],
+  "initial_state": ["synthetic known historical SQLite schema version 2 or 4, exact reviewed summary, owned private output directory"],
+  "operations": [
+    {"name": "index-source-preflight", "actors": ["private material operator"]},
+    {"name": "index-source-material", "actors": ["private material operator", "competing material process"]},
+    {"name": "verify_material", "actors": ["private material operator"]}
+  ],
+  "consistency": {"target": "application-invariant", "object": "frozen source and create-only private material"},
+  "assumptions": {
+    "isolation": "temporary synthetic files and in-memory deserialized query-only SQLite; no configured ledger",
+    "clock": "fixture timestamps, bounded process-barrier wait",
+    "fairness": "none"
+  },
+  "bounds": {"source_schema_versions": 2, "competing_processes": 2, "maximum_snapshot_mib": 64, "maximum_material_mib": 64},
+  "invariants": [
+    "default summary contains no stored row material",
+    "prepared material binds every exact stored cell to independently held report row digest and position",
+    "source/report bytes remain unchanged and no ambient ledger opens",
+    "no material establishes authored shard availability, stream completeness or authority",
+    "publication creates at most one complete private final file without replacement"
+  ],
+  "faults": [
+    "changed snapshot, report digest, selection and missing position",
+    "tampered typed cell, identity, provenance and raw-line/authority claims",
+    "nonprivate directory, symlink and existing target",
+    "file fsync failure, directory fsync failure, killed process before final link",
+    "two independent competing publishers for one target"
+  ],
+  "oracles": [
+    "exact current-owner summary and typed row hash match",
+    "file byte hashes, permissions, output existence and unchanged original snapshots",
+    "private digest-only receipt and fixed refusal messages",
+    "one success in two independent child processes; complete target after loss",
+    "original source/rebuild regression suite"
+  ],
+  "implementation_anchors": [
+    "auditctl/index_source_preflight.py:_row_material",
+    "auditctl/index_source_preflight.py:_inspect",
+    "auditctl/index_source_material.py:prepare_material",
+    "auditctl/index_source_material.py:verify_material",
+    "auditctl/index_source_material.py:write_private_material",
+    "tests/test_index_source_material.py:test_separate_processes_same_output_never_overwrite",
+    "tests/test_index_source_material.py:test_process_killed_after_file_fsync_before_publication"
+  ],
+  "expansions": ["stateful-test", "fault-scenario"]
+}
