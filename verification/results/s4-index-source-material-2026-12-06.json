@@ -1,0 +1,59 @@
+{
+  "schema_version": "verification-result/v1",
+  "context_id": "auditctl.s4.index-source-material",
+  "contract_ref": {
+    "doc_id": "auditctl.audit-write-and-rebuild",
+    "revision": "git:47f58d21bfb3fb312b795dc5c226190af3cecc97"
+  },
+  "implementation_sha": "c4c6dbda22f684d4660cbae0fbca1f09b4215b7d",
+  "depth": 2,
+  "environment": {
+    "backend": "synthetic standalone SQLite and local filesystem",
+    "isolation": "pytest temporary source and report files, query-only in-memory snapshots, independent subprocesses, controlled file-publication barrier; no configured ledger",
+    "tool_versions": {"python": "3.13.16", "sqlite": "3.53.1", "pytest": "9.1.1"}
+  },
+  "execution": {
+    "histories": 26,
+    "bounds": {"new_cases": 26, "focused_suite_passed": 163, "competing_processes": 2, "source_schema_versions": 2},
+    "faults_exercised": [
+      "externally expected report hash drift; selected snapshot and selection drift",
+      "missing position and altered typed cells, schema, positional binding, provenance, raw-line and authority flags",
+      "nonprivate parent, symlink parent or target, existing target and material bound",
+      "file fsync failure before final link; directory fsync failure after link",
+      "real child process killed after file fsync and before link; independent same-target competing commands"
+    ]
+  },
+  "claims": [
+    {
+      "property": "exact typed row material binds to original independently held report row digest, schema and position without reconstructed authored fields",
+      "result": "example-tested",
+      "evidence": ["tests/test_index_source_material.py:test_exact_typed_cells_reverify_owner_digest_and_no_authored_claim", "tests/test_index_source_material.py:test_exact_real_sqlite_type_and_rejected_current_not_reconstructed", "tests/test_index_source_material.py:test_tampered_carrier_refuses_against_independent_report"]
+    },
+    {
+      "property": "default summary remains minimal; changed report/source, invalid output and over-bound material refuse without publication or ambient ledger access",
+      "result": "example-tested",
+      "evidence": ["tests/test_index_source_preflight.py", "tests/test_index_source_material.py:test_cli_opt_in_private_output_receipt_only", "tests/test_index_source_material.py:test_wrong_reviewed_report_digest_snapshot_and_selection_stop_before_file", "tests/test_index_source_material.py:test_output_path_refuses_unsafe_or_existing_without_replacement"]
+    },
+    {
+      "property": "two independent same-target commands publish one complete mode-0600 artifact without replacing it; pre-link process kill leaves no final output",
+      "result": "concurrency-tested",
+      "evidence": ["tests/test_index_source_material.py:test_separate_processes_same_output_never_overwrite", "tests/test_index_source_material.py:test_process_killed_after_file_fsync_before_publication"]
+    },
+    {
+      "property": "file fsync failure withholds final publication; directory fsync failure reports unknown durability and does not overwrite an already linked complete artifact",
+      "result": "example-tested",
+      "evidence": ["tests/test_index_source_material.py:test_fsync_fault_before_publish_leaves_no_output", "tests/test_index_source_material.py:test_directory_fsync_failure_keeps_complete_existing_output"]
+    },
+    {
+      "property": "source/diagnostics and ordinary dual-write/rebuild focused regressions remain passing",
+      "result": "example-tested",
+      "evidence": ["uv run --frozen --offline --extra dev pytest -q tests/test_index_source_material.py tests/test_index_source_preflight.py tests/test_source_preflight.py tests/test_source_preflight_bounds.py tests/test_source_diagnostics.py tests/test_dual_write.py tests/test_rebuild.py tests/test_rebuild_decode_errors.py tests/test_rebuild_provenance.py: 163 passed"]
+    }
+  ],
+  "counterexamples": [],
+  "notes": [
+    "Exact frozen environment restored public hash-pinned package dependencies after initial offline cache miss; final execution used offline frozen mode.",
+    "The context is source-only and covers the private artifact publication boundary, not a new dual-write behavior. The subprocess interruption is process failure, not a power-loss/disk durability proof.",
+    "No actual source data, central store, production credentials, import, loss approval, cutover or stream-completeness claim was involved."
+  ]
+}
