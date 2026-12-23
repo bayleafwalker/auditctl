@@ -799,10 +799,11 @@ def rebuild_cmd(from_ndjson, replace, dry_run, allow_index_only) -> None:
 
     try:
         if replace:
-            imported, skipped = db.replace_with_events(
+            imported, skipped = db.replace_events(
                 paths.db_path,
                 events,
                 accepted_missing_seqs,
+                accepted_index_only_ids=frozenset(event["id"] for event in index_only),
                 stamp=_now().replace(":", "").replace("-", ""),
             )
         else:

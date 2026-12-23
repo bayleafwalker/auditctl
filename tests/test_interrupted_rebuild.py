@@ -6,8 +6,10 @@ import json
 import os
 import signal
 import sqlite3
+import stat
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -98,11 +100,12 @@ def _sources(shards: Path) -> dict[str, str]:
     "step",
     [
         ("db", "insert_event_ignore", "after", "2"),
-        ("db", "import_events", "after", "1"),
         ("os", "link", "before", "1"),
         ("os", "link", "after", "1"),
-        ("os", "replace", "before", "1"),
-        ("os", "replace", "after", "1"),
+        ("db", "_write_backup", "after", "1"),
+        ("db", "_import_in_transaction", "before", "1"),
+        ("db", "_import_in_transaction", "after", "1"),
+        ("db", "replace_events", "after", "1"),
     ],
     ids="-".join,
 )
@@ -173,20 +176,140 @@ def test_backup_keeps_wal_rows_whose_loss_was_accepted(ledger) -> None:
         conn.close()
 
 
-def test_replace_refuses_while_another_connection_holds_the_ledger(ledger) -> None:
+# Opens the ledger, waits to be told, then commits one row the shards lack.
+LATE_WRITER = """
+import sys
+from pathlib import Path
+from auditctl import db
+conn = db.connect(Path(sys.argv[1]))
+print("open", flush=True)
+sys.stdin.readline()
+db.import_events(conn, [{
+    "id": "ad:00000000000000000000000008", "ts": "2026-07-21T12:00:00Z",
+    "type": "t", "actor": "a", "summary": "late", "detail": None, "refs": [],
+    "source": "late-writer", "metadata": {}, "created_at": "2026-07-21T12:00:01Z",
+}])
+conn.close()
+"""
+
+
+@pytest.mark.parametrize("moment", ["during-the-backup", "after-the-old-rows-are-gone"])
+def test_a_writer_arriving_mid_replace_commits_after_it(ledger, monkeypatch, moment) -> None:
     path, shards = ledger
-    expected = _state(path)
-    holder = db.connect(path)
-    holder.execute("BEGIN")
-    holder.execute("SELECT count(*) FROM audit_event").fetchone()
+    expected, _ = _state(path)
+    writers = []
+    step = {"during-the-backup": "_write_backup",
+            "after-the-old-rows-are-gone": "_import_in_transaction"}[moment]
+    original = getattr(db, step)
+
+    def with_writer(*args, **kwargs):
+        writer = subprocess.Popen(
+            [sys.executable, "-c", LATE_WRITER, str(path)],
+            env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])},
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        )
+        writers.append(writer)
+        assert writer.stdout.readline() == "open\n"
+        writer.stdin.write("go\n")
+        writer.stdin.flush()
+        time.sleep(0.5)  # Long enough to commit, if nothing held it back.
+        assert writer.poll() is None, "the writer was not held back"
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(db, step, with_writer)
     try:
         result = CliRunner().invoke(cli, ["rebuild", "--from-ndjson", str(shards), "--replace"])
+        assert result.exit_code == 0, result.output
+        [writer] = writers
+        output, _ = writer.communicate(timeout=30)
+        assert writer.returncode == 0, output
+    finally:
+        for writer in writers:
+            writer.kill()
+            writer.wait()
+    rows, _ = _state(path)
+    assert [row["summary"] for row in rows if row["source"] == "late-writer"] == ["late"]
+    assert [row for row in rows if row["source"] != "late-writer"] == expected
+    conn = sqlite3.connect(path)
+    try:
+        assert conn.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+    finally:
+        conn.close()
+
+
+def test_an_event_committed_after_the_preflight_stops_the_replace(ledger, monkeypatch) -> None:
+    path, shards = ledger
+    original = db.replace_events
+
+    def after_a_writer(*args, **kwargs):
+        _run_killed(KILLED_INDEX_ONLY_WRITER)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(db, "replace_events", after_a_writer)
+    result = CliRunner().invoke(cli, ["rebuild", "--from-ndjson", str(shards), "--replace"])
+    assert result.exit_code != 0
+    assert "rebuild rejected [destination_changed]" in result.output
+    assert len(_state(path)[0]) == 4
+    assert not list(path.parent.glob("*.bak-*"))
+
+
+def test_replace_works_beside_a_reader_and_refuses_beside_a_stuck_writer(ledger) -> None:
+    path, shards = ledger
+    expected = _state(path)
+    argv = ["rebuild", "--from-ndjson", str(shards), "--replace"]
+    other = db.connect(path)
+    try:
+        other.execute("BEGIN")
+        assert other.execute("SELECT count(*) FROM audit_event").fetchone()[0] == 3
+        result = CliRunner().invoke(cli, argv)
+        assert result.exit_code == 0, result.output
+        assert other.execute("SELECT count(*) FROM audit_event").fetchone()[0] == 3
+        other.rollback()
+        other.execute("BEGIN IMMEDIATE")
+        result = CliRunner().invoke(cli, argv)
         assert result.exit_code != 0
         assert "rebuild rejected [destination_busy]" in result.output
     finally:
-        holder.close()
+        other.close()
     assert _state(path) == expected
-    assert not list(path.parent.glob("*.bak-*")) and not list(path.parent.glob("*.rebuild-*"))
+    assert not list(path.parent.glob("*.partial-*"))
+
+
+def test_a_symlinked_ledger_is_followed(ledger, tmp_path: Path) -> None:
+    link, shards = ledger
+    real = tmp_path / "elsewhere" / "real.db"
+    real.parent.mkdir()
+    link.rename(real)
+    link.symlink_to(real)
+    _run_killed(KILLED_INDEX_ONLY_WRITER)
+    argv = ["rebuild", "--from-ndjson", str(shards), "--replace"]
+
+    refused = CliRunner().invoke(cli, argv)
+    assert refused.exit_code != 0
+    assert "index_only_events" in refused.output
+
+    accepted = CliRunner().invoke(cli, [*argv, "--allow-index-only"])
+    assert accepted.exit_code == 0, accepted.output
+    assert link.is_symlink() and link.resolve() == real
+    assert len(_state(link)[0]) == 3
+    [backup] = real.parent.glob("real.db.bak-*")
+    assert not backup.is_symlink()
+    assert len(_state(backup)[0]) == 4
+
+
+def test_ledger_and_backup_modes(ledger) -> None:
+    path, shards = ledger
+    ordinary = stat.S_IMODE(path.stat().st_mode)
+    argv = ["rebuild", "--from-ndjson", str(shards), "--replace"]
+    path.unlink()
+    assert CliRunner().invoke(cli, argv).exit_code == 0
+    assert stat.S_IMODE(path.stat().st_mode) == ordinary
+
+    path.chmod(0o640)
+    assert CliRunner().invoke(cli, argv).exit_code == 0
+    [backup] = path.parent.glob("auditctl.db.bak-*")
+    assert stat.S_IMODE(path.stat().st_mode) == 0o640
+    assert stat.S_IMODE(backup.stat().st_mode) == 0o640
 
 
 def test_repeated_backups_never_overwrite_each_other(ledger, monkeypatch) -> None:

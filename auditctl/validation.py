@@ -8,8 +8,13 @@ from datetime import datetime
 from typing import Any
 
 VALID_REF_PREFIXES = ("wi:", "ka:", "ad:", "sha:", "pr:", "sprint:", "capsule:", "baseline:")
-EVENT_ID_RE = re.compile(r"^ad:[0-9A-HJKMNP-TV-Z]{26}$")
-SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+EVENT_ID_RE = re.compile(r"ad:[0-9A-HJKMNP-TV-Z]{26}\Z")
+SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
+# The one spelling every reader agrees on. Python also parses other separators and
+# shortened forms, and PostgreSQL reads some of those as a time-zone letter.
+TIMESTAMP_RE = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z\Z"
+)
 IMMUTABLE_RESULT_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 IMMUTABLE_RESULT_REF_RE = re.compile(r"^artifact:sha256:[0-9a-f]{64}$")
 ACTIONQ_SESSION_EXIT_BOUNDS = {
@@ -119,6 +124,8 @@ ENVELOPE_FIELDS = {
 def validate_timestamp(value: str) -> str:
     if not value.endswith("Z"):
         raise ValueError("timestamp must be an ISO UTC value ending in Z")
+    if TIMESTAMP_RE.match(value) is None:
+        raise ValueError("invalid timestamp: expected YYYY-MM-DDTHH:MM:SS[.fraction]Z")
     try:
         datetime.fromisoformat(value[:-1] + "+00:00")
     except ValueError:

@@ -75,7 +75,7 @@ Shard append uses an exclusive advisory file lock, append mode, one encoded line
 ## Rebuild
 
 Rebuild preflights the complete input batch before opening a writer transaction
-or, with `--replace`, replacing the destination database. Rejection is typed and
+or, with `--replace`, replacing the destination rows. Rejection is typed and
 fail-closed: unsupported envelope schema or class, malformed envelope, corrupt
 or missing shard, origin-stream discontinuity, and an incompatible reuse of an
 event ID reject the entire batch. Rejection does not import a prefix, advance a
@@ -87,16 +87,17 @@ skipped. A same ID with any persisted record difference is not a retry. Legacy
 records with no envelope fields remain an explicitly supported rebuild path and
 do not participate in producer-stream cursor advancement.
 
-After the input has passed an empty-ledger preflight, `--replace` builds the new
-ledger in a staging file, folds the old ledger's write-ahead log into its main
-file, links that file to a new backup name, and swaps the staging file in with one
-rename. A process killed at any step leaves the whole old or the whole new ledger
-in place, and running the command again converges. It can also leave an unused
-`auditctl.db.rebuild-*` file, or a `.bak-*` name that still refers to the live
-ledger. If another process has the ledger open, the command stops with
-`destination_busy` and changes nothing. A writer that opened the old file before
-the swap can still commit to it afterwards; its shard line is then recovered by
-the next writer or rebuild. Source shards are never rewritten.
+After the input has passed an empty-ledger preflight, `--replace` takes the SQLite
+writer lock, copies the committed ledger (its write-ahead log included) to a new
+standalone backup, and replaces the rows in one transaction. The ledger file is
+never renamed or swapped, so other processes may have it open. A concurrent writer
+commits before or after the whole replacement. If it added an event after the
+preflight, the command stops with `destination_changed`; if it holds the lock too
+long, with `destination_busy`. Neither changes any row. A process killed at any step
+leaves all old or all new rows, and running the command again converges. It can also
+leave an unused `auditctl.db.partial-*` file, or a backup of a ledger that was not
+replaced. A symlinked ledger is followed, and its backup is written beside the real
+file. Source shards are never rewritten.
 
 Preflight reads committed rows from a write-ahead log left by a killed writer, so
 they count as index-only events instead of disappearing.

@@ -228,3 +228,60 @@ def test_actionq_result_projection_is_not_imposed_on_hook_records() -> None:
     event = _dispatch_exit_event()
     assert "action_id" not in event["metadata"]
     validate_event_object(event)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["2026-07-21T12:00:00Z", "2026-07-21T12:00:00.5Z", "2026-07-21T12:00:00.123456Z"],
+)
+def test_timestamp_spellings_accepted(value: str) -> None:
+    assert validate_timestamp(value) == value
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "2026-07-21x12:00:00Z",  # PostgreSQL reads the x as a time zone
+        "2026-07-21 12:00:00Z",
+        "2026-07-21t12:00:00Z",
+        "20260721T120000Z",
+        "2026-07-21T12:00Z",
+        "2026-07-21T12Z",
+        "2026-07-21Z",
+        "2026-07-21T12:00:00,5Z",
+        "2026-07-21T12:00:00Z\n",
+        "2026-13-21T12:00:00Z",
+    ],
+)
+def test_timestamp_spellings_refused(value: str) -> None:
+    with pytest.raises(ValueError, match="timestamp"):
+        validate_timestamp(value)
+
+
+def test_trailing_newline_is_not_part_of_an_id_or_digest() -> None:
+    event = _legacy_event()
+    validate_event_object(event)
+    with pytest.raises(ValueError, match="invalid audit event id"):
+        validate_event_object({**event, "id": event["id"] + "\n"})
+    enveloped = with_observation_envelope(
+        event, origin_stream_id="40b89732-b2c7-4f60-98c2-199a960c2a20", origin_seq=1
+    )
+    with pytest.raises(ValueError, match="lowercase SHA-256"):
+        validate_event_object(
+            {**enveloped, "payload_sha256": enveloped["payload_sha256"] + "\n"}
+        )
+
+
+def _legacy_event() -> dict:
+    return {
+        "id": "ad:01HWXYZ0000000000000000001",
+        "ts": "2026-07-21T12:00:00Z",
+        "type": "t",
+        "actor": "a",
+        "summary": "s",
+        "detail": None,
+        "refs": [],
+        "source": "x",
+        "metadata": {},
+        "created_at": "2026-07-21T12:00:01Z",
+    }

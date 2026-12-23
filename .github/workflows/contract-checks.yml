@@ -5,8 +5,8 @@ permissions:
   contents: read
 jobs:
   full-suite:
-    # The PostgreSQL and process-kill tests skip silently without server binaries,
-    # and otherwise first run at release time. The runner image ships PostgreSQL.
+    # Without this the whole suite first runs at release time. The runner image
+    # ships PostgreSQL.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,18 +20,15 @@ jobs:
           python-version: "3.12"
       - run: uv sync --frozen --extra dev
       - name: Full suite with PostgreSQL
-        shell: bash  # adds pipefail, so tee cannot hide a failing suite
         env:
           AUDITCTL_TEST_ATTRIBUTION_QUERY: ${{ github.workspace }}/agentops-query/scripts/query_audit_attribution.py
         run: |
           bin="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"
           export PATH="$bin:$PATH"
           initdb --version
-          uv run --frozen pytest -q -rs | tee pytest.log
-          if grep -q 'PostgreSQL .* binaries are required' pytest.log; then
-            echo "PostgreSQL tests were skipped" >&2
-            exit 1
-          fi
+          uv run --frozen pytest -q -rs --junitxml=report.xml
+      - name: Require that the PostgreSQL tests ran
+        run: python3 verification/check_tests_ran.py report.xml tests.test_central_pg_integration
   independent-vectors:
     runs-on: ubuntu-latest
     steps:
