@@ -23,11 +23,15 @@ MAX_EVENT_LINE_BYTES = 16 * 1024
 
 
 class ImportInputError(ValueError):
-    """A safe, stable classification for rejected rebuild input."""
+    """A safe, stable classification for rejected rebuild input.
 
-    def __init__(self, code: str) -> None:
+    The message locates the input. It never quotes it.
+    """
+
+    def __init__(self, code: str, path: Path, line: int | None = None) -> None:
         self.code = code
-        super().__init__(code)
+        self.location = str(path) if line is None else f"{path}, line {line}"
+        super().__init__(f"{code}: {self.location}")
 
 
 def _validation_code(raw: object) -> str:
@@ -83,22 +87,24 @@ def resolve_inputs(raw_path: str) -> list[Path]:
 def read_events(paths: list[Path]) -> Iterator[dict]:
     for path in paths:
         try:
-            with path.open("r", encoding="utf-8") as handle:
-                for line in handle:
+            # Undecodable bytes become surrogates here and are refused below, where
+            # the line number is known.
+            with path.open("r", encoding="utf-8", errors="surrogateescape") as handle:
+                for number, line in enumerate(handle, start=1):
                     stripped = line.strip()
                     if not stripped:
                         continue
                     try:
+                        stripped.encode("utf-8")
                         raw = json.loads(stripped)
-                    except (json.JSONDecodeError, RecursionError) as exc:
-                        raise ImportInputError("corrupt_shard") from exc
+                    except (UnicodeEncodeError, json.JSONDecodeError, RecursionError) as exc:
+                        raise ImportInputError("corrupt_shard", path, number) from exc
                     try:
-                        yield validate_event_object(raw)
+                        event = validate_event_object(raw)
                     except (TypeError, ValueError) as exc:
-                        raise ImportInputError(_validation_code(raw)) from exc
-        except UnicodeDecodeError as exc:
-            raise ImportInputError("corrupt_shard") from exc
+                        raise ImportInputError(_validation_code(raw), path, number) from exc
+                    yield event
         except FileNotFoundError as exc:
-            raise ImportInputError("missing_shard") from exc
+            raise ImportInputError("missing_shard", path) from exc
         except OSError as exc:
-            raise ImportInputError("unreadable_shard") from exc
+            raise ImportInputError("unreadable_shard", path) from exc

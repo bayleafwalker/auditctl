@@ -686,7 +686,10 @@ def replace_events(
                     "destination_changed", "the ledger gained events after the preflight"
                 )
             if existed:
-                _write_backup(db_path, stamp)
+                try:
+                    _write_backup(db_path, stamp)
+                except OSError as exc:  # For example, no hard links here.
+                    raise ImportValidationError("backup_failed", str(exc)) from exc
             conn.execute("DELETE FROM audit_event")
             conn.execute("DELETE FROM producer_stream")
             counts = _import_in_transaction(conn, batch, accepted_missing_seqs)

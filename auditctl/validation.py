@@ -9,9 +9,12 @@ from typing import Any
 
 VALID_REF_PREFIXES = ("wi:", "ka:", "ad:", "sha:", "pr:", "sprint:", "capsule:", "baseline:")
 EVENT_ID_RE = re.compile(r"ad:[0-9A-HJKMNP-TV-Z]{26}\Z")
+# Releases up to 0.2.0 also admitted one trailing newline. Shards are append-only,
+# so what was admitted once must stay readable; nothing new may use it.
+RECORDED_EVENT_ID_RE = re.compile(r"ad:[0-9A-HJKMNP-TV-Z]{26}\n?\Z")
 SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
-# The one spelling every reader agrees on. Python also parses other separators and
-# shortened forms, and PostgreSQL reads some of those as a time-zone letter.
+# The form for everything new. Python also parses other separators and shortened
+# forms, and PostgreSQL reads some of those as a time-zone letter.
 TIMESTAMP_RE = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z\Z"
 )
@@ -122,10 +125,17 @@ ENVELOPE_FIELDS = {
 
 
 def validate_timestamp(value: str) -> str:
-    if not value.endswith("Z"):
-        raise ValueError("timestamp must be an ISO UTC value ending in Z")
+    """Validate a timestamp that is about to be written or used as a query bound."""
+    validate_recorded_timestamp(value)
     if TIMESTAMP_RE.match(value) is None:
         raise ValueError("invalid timestamp: expected YYYY-MM-DDTHH:MM:SS[.fraction]Z")
+    return value
+
+
+def validate_recorded_timestamp(value: str) -> str:
+    """Accept every spelling that an existing shard line may already carry."""
+    if not value.endswith("Z"):
+        raise ValueError("timestamp must be an ISO UTC value ending in Z")
     try:
         datetime.fromisoformat(value[:-1] + "+00:00")
     except ValueError:
@@ -137,12 +147,12 @@ def validate_timestamp(value: str) -> str:
 
 
 def parse_timestamp(value: str) -> datetime:
-    """Parse a validated UTC timestamp, including optional fractional seconds."""
-    return datetime.fromisoformat(validate_timestamp(value)[:-1] + "+00:00")
+    """Parse a recorded UTC timestamp, including optional fractional seconds."""
+    return datetime.fromisoformat(validate_recorded_timestamp(value)[:-1] + "+00:00")
 
 
 def validate_event_id(value: str) -> str:
-    if not EVENT_ID_RE.match(value):
+    if not RECORDED_EVENT_ID_RE.match(value):
         raise ValueError("invalid audit event id: expected ad:<26-character ULID>")
     return value
 
@@ -376,13 +386,17 @@ def validate_resolved_context(event: dict[str, Any]) -> None:
 
 
 def validate_event_object(event: dict[str, Any]) -> dict[str, Any]:
+    """Validate a recorded event, in any form that was ever admitted.
+
+    Entry points for new events check ``validate_timestamp`` themselves.
+    """
     required = {"id", "ts", "type", "actor", "summary", "refs", "source", "metadata", "created_at"}
     missing = sorted(required - set(event))
     if missing:
         raise ValueError(f"missing required field(s): {', '.join(missing)}")
     validate_event_id(str(event["id"]))
-    validate_timestamp(str(event["ts"]))
-    validate_timestamp(str(event["created_at"]))
+    validate_recorded_timestamp(str(event["ts"]))
+    validate_recorded_timestamp(str(event["created_at"]))
     if not isinstance(event["refs"], list) or not all(isinstance(r, str) for r in event["refs"]):
         raise ValueError("refs must be a list of strings")
     validate_refs(event["refs"])

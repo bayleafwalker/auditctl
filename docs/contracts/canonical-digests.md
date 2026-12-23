@@ -39,7 +39,10 @@ digest binds them.
 `correlation_id`, `causation_id`, `payload`, `payload_sha256`, and
 `producer_created_at` (the event's `created_at`). Timestamps are bound as authored
 text, so another spelling of the same instant is another record.
-The accepted form is `YYYY-MM-DDTHH:MM:SS`, an optional fraction, and `Z`.
+New timestamps have the form `YYYY-MM-DDTHH:MM:SS`, an optional fraction, and `Z`.
+Releases up to 0.2.0 also admitted other ISO 8601 spellings that Python parses, and
+one trailing newline after an event id. Such records stay readable with their value
+and digests unchanged. Central ingest does not admit them.
 
 A record with no envelope field is a legacy record. It has no payload or record
 digest, and none is invented for it. A partial envelope is refused, as are another

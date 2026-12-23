@@ -27,7 +27,7 @@ jobs:
           export PATH="$bin:$PATH"
           initdb --version
           uv run --frozen pytest -q -rs --junitxml=report.xml
-      - name: Require that the PostgreSQL tests ran
+      - name: Require that no PostgreSQL test was skipped or left out
         run: python3 verification/check_tests_ran.py report.xml tests.test_central_pg_integration
   independent-vectors:
     runs-on: ubuntu-latest

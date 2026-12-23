@@ -11,7 +11,12 @@ from click.testing import CliRunner
 
 import auditctl.cli as cli_module
 from auditctl.cli import cli
-from auditctl.semantic import build_event, interpretation_key, validate_semantic_event
+from auditctl.semantic import (
+    build_event,
+    interpretation_key,
+    validate_result,
+    validate_semantic_event,
+)
 
 
 def _legacy_event() -> dict:
@@ -165,6 +170,14 @@ def test_semantic_event_rechecks_the_persisted_exact_result_digest() -> None:
     event["metadata"]["semantic_result_sha256"] = "sha256:" + "0" * 64
     with pytest.raises(ValueError, match="semantic_result_sha256 differs from the canonical result bytes"):
         validate_semantic_event(event)
+
+
+def test_old_extraction_time_stays_readable_but_is_refused_for_a_new_result() -> None:
+    value = {**_result("a" * 64), "extracted_at": "2026-10-26T05:00Z"}
+    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    validate_semantic_event(build_event(value, hashlib.sha256(raw).hexdigest()))
+    with pytest.raises(ValueError, match="expected YYYY-MM-DDTHH:MM:SS"):
+        validate_result(value, "a" * 64)
 
 
 def test_generic_add_cannot_bypass_semantic_replay_deduplication(

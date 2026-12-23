@@ -4,6 +4,7 @@ import getpass
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -21,7 +22,7 @@ from uuid import uuid4
 import pytest
 from click.testing import CliRunner
 
-from auditctl import db
+from auditctl import central, db
 from auditctl.central import (
     IngestConflictError,
     IngestGapError,
@@ -763,7 +764,10 @@ def test_golden_vectors_survive_the_ledger_and_a_dump_restore_or_are_refused(
                 )
                 assert status.next_expected_seq == 1
         stored = list_observations(conn, schema=schema, limit=100)
-    assert refused == {"float-1e16", "float-largest", "float-negative-zero", "control-escapes"}
+    assert refused == {
+        "float-1e16", "float-largest", "float-negative-zero", "control-escapes",
+        "old-timestamp-without-seconds",
+    }
     assert len(stored) == len(receipts)
     assert all(_payload_digest(row["payload"]) == row["payload_sha256"] for row in stored)
 
@@ -865,3 +869,28 @@ def test_killed_import_client_converges_on_one_observation(
         assert [row["record_sha256"] for row in list_observations(conn, schema=schema)] == [
             prepare_observation(event).record_sha256 for event in events
         ]
+
+
+@pytest.mark.parametrize(
+    "old", [{"ts": "2026-07-21x12:00:00Z"}, {"created_at": "2026-07-21T12:00Z"},
+            {"id": f"ad:{1:026d}\n"}], ids=["ts", "created_at", "id"],
+)
+def test_old_spellings_are_refused_centrally_but_keep_their_receipt(
+    postgres_dsn: str, monkeypatch, old: dict[str, str]
+) -> None:
+    schema = _schema("audit_old_form")
+    _migrate_current(postgres_dsn, schema)
+    event = _event_with({}, **old)
+    assert prepare_observation(event).record_sha256
+    with _connect(postgres_dsn, RUNTIME_ROLE) as conn:
+        with pytest.raises(IngestUnstorableError, match="old timestamp or event id form"):
+            ingest_observation(conn, event, schema=schema)
+        assert list_observations(conn, schema=schema) == []
+        # Admitted by an earlier release: the retry still gets the original receipt.
+        with monkeypatch.context() as earlier:
+            anything = re.compile("")
+            earlier.setattr(central, "TIMESTAMP_RE", anything)
+            earlier.setattr(central, "EVENT_ID_RE", anything)
+            receipt = ingest_observation(conn, event, schema=schema)
+        again = ingest_observation(conn, event, schema=schema)
+        assert again.duplicate and again.receipt_id == receipt.receipt_id

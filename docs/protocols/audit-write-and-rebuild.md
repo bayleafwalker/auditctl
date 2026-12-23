@@ -99,6 +99,16 @@ leave an unused `auditctl.db.partial-*` file, or a backup of a ledger that was n
 replaced. A symlinked ledger is followed, and its backup is written beside the real
 file. Source shards are never rewritten.
 
+If the ledger file is damaged, `--replace` can stop with `destination_unreadable` or
+`destination_unwritable` and change nothing. Stop the writers, move the file and any
+`-wal` and `-shm` files beside it to another directory, and run `rebuild` again.
+Coverage can then no longer be compared with the old index: rows that no shard
+carries exist only in the moved files. `backup_failed` means the backup could not be
+written, for example on a filesystem without hard links; nothing is changed.
+
+Every record form that an earlier release admitted stays readable. An unreadable
+shard line is reported by file and line number, never by its content.
+
 Preflight reads committed rows from a write-ahead log left by a killed writer, so
 they count as index-only events instead of disappearing.
 

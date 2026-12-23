@@ -12,27 +12,34 @@ PASSING = "def test_one():\n    pass\n"
 
 
 @pytest.mark.parametrize(
-    "body, accepted",
+    "body, options, accepted",
     [
-        (PASSING, True),
-        ("import pytest\npytest.importorskip('no_such_driver')\n" + PASSING, False),
-        (PASSING + "import pytest\n@pytest.mark.skip(reason='any words')\ndef test_two():\n    pass\n", False),
-        (None, False),
+        (PASSING, [], True),
+        ("class TestGroup:\n    def test_two(self):\n        pass\n", [], True),
+        ("import pytest\npytest.importorskip('no_such_driver')\n" + PASSING, [], False),
+        (PASSING + "import pytest\n@pytest.mark.skip(reason='any words')\ndef test_two():\n    pass\n", [], False),
+        ("import pytest\nclass TestGroup:\n    @pytest.mark.skip\n    def test_two(self):\n        pass\n" + PASSING, [], False),
+        (PASSING + "def test_two():\n    pass\n", ["--deselect", "test_target.py::test_two"], False),
+        (None, [], False),
     ],
-    ids=["ran", "missing-driver", "one-skipped", "module-gone"],
+    ids=["ran", "ran-in-a-class", "missing-driver", "one-skipped", "skipped-in-a-class",
+         "deselected", "module-gone"],
 )
-def test_guard_requires_the_module_to_have_run(tmp_path: Path, body, accepted: bool) -> None:
+def test_guard_requires_the_module_to_have_run(
+    tmp_path: Path, body, options, accepted: bool
+) -> None:
     (tmp_path / "test_other.py").write_text(PASSING)
     if body is not None:
         (tmp_path / "test_target.py").write_text(body)
     report = tmp_path / "report.xml"
     suite = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "--rootdir", str(tmp_path),
-         f"--junitxml={report}", str(tmp_path)],
+         f"--junitxml={report}", *options, "."],
         cwd=tmp_path, capture_output=True, text=True,
     )
     assert suite.returncode == 0, suite.stdout
     guard = subprocess.run(
-        [sys.executable, str(SCRIPT), str(report), "test_target"], capture_output=True, text=True
+        [sys.executable, str(SCRIPT), str(report), "test_target"],
+        cwd=tmp_path, capture_output=True, text=True,
     )
     assert (guard.returncode == 0) is accepted, guard.stdout + guard.stderr

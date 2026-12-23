@@ -10,7 +10,9 @@ from typing import Any
 from .central_schema import require_runtime_compatibility
 from .ndjson import MAX_EVENT_LINE_BYTES
 from .validation import (
+    EVENT_ID_RE,
     RECORD_CLASSES,
+    TIMESTAMP_RE,
     canonical_json,
     canonical_payload_json,
     validate_event_object,
@@ -232,7 +234,9 @@ def ingest_observation(
     A new record is refused when it exceeds the local shard line bound or when the
     ledger's jsonb column would not return the payload its digest names (a float
     such as 1e16 returns as an integer, -0.0 loses its sign, and NUL is refused by
-    PostgreSQL). The authored NDJSON line stays the evidence. Exact retries of a
+    PostgreSQL). So is an old spelling of a timestamp or event id: PostgreSQL would
+    read some of those timestamps as another instant. The authored NDJSON line stays
+    the evidence, and its digest can still be derived. Exact retries of a
     record admitted earlier are answered before these checks.
     """
     item = prepare_observation(event)
@@ -312,6 +316,16 @@ def ingest_observation(
             if len(canonical_json(event).encode("utf-8")) + 1 > MAX_EVENT_LINE_BYTES:
                 raise IngestUnstorableError(
                     f"observation exceeds the {MAX_EVENT_LINE_BYTES}-byte record limit"
+                )
+
+            if not (
+                TIMESTAMP_RE.match(item.occurred_at)
+                and TIMESTAMP_RE.match(item.producer_created_at)
+                and EVENT_ID_RE.match(item.event_id)
+            ):
+                raise IngestUnstorableError(
+                    "observation uses an old timestamp or event id form that the "
+                    "central ledger does not admit"
                 )
 
             payload_json = canonical_payload_json(item.payload)

@@ -258,11 +258,9 @@ def test_timestamp_spellings_refused(value: str) -> None:
         validate_timestamp(value)
 
 
-def test_trailing_newline_is_not_part_of_an_id_or_digest() -> None:
+def test_trailing_newline_is_not_part_of_a_digest() -> None:
     event = _legacy_event()
     validate_event_object(event)
-    with pytest.raises(ValueError, match="invalid audit event id"):
-        validate_event_object({**event, "id": event["id"] + "\n"})
     enveloped = with_observation_envelope(
         event, origin_stream_id="40b89732-b2c7-4f60-98c2-199a960c2a20", origin_seq=1
     )

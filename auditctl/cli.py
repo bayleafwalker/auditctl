@@ -742,6 +742,27 @@ def _index_only_message(index_only, *, shard_count: int, shard_events: int) -> s
     )
 
 
+_DAMAGED_LEDGER_HINT = (
+    "If the ledger file is damaged, stop its writers, move it and any -wal and -shm "
+    "files beside it to another directory, and run rebuild again. Rows that no shard "
+    "carries then exist only in the moved files."
+)
+_REBUILD_HINTS = {
+    "backup_failed": "The backup beside the ledger could not be written. Nothing was changed.",
+    "destination_unreadable": _DAMAGED_LEDGER_HINT,
+    "destination_unwritable": _DAMAGED_LEDGER_HINT,
+}
+
+
+def _rebuild_rejection(exc: ImportInputError | db.ImportValidationError) -> click.ClickException:
+    message = f"rebuild rejected [{exc.code}]"
+    if isinstance(exc, ImportInputError):
+        message += f": {exc.location}"
+    if exc.code in _REBUILD_HINTS:
+        message += f"\n{_REBUILD_HINTS[exc.code]}"
+    return click.ClickException(message)
+
+
 @cli.command("rebuild", short_help="Rebuild sqlite from NDJSON shards")
 @click.option("--from-ndjson", "from_ndjson", required=True, help="Shard file, directory, or glob")
 @click.option("--replace", is_flag=True, default=False, help="Replace current sqlite db after creating a backup")
@@ -781,7 +802,7 @@ def rebuild_cmd(from_ndjson, replace, dry_run, allow_index_only) -> None:
             accepted_missing_seqs=accepted_missing_seqs,
         )
     except (ImportInputError, db.ImportValidationError) as exc:
-        raise click.ClickException(f"rebuild rejected [{exc.code}]") from exc
+        raise _rebuild_rejection(exc) from exc
     except (OSError, ValueError) as exc:
         raise click.ClickException(str(exc)) from exc
 
@@ -814,7 +835,7 @@ def rebuild_cmd(from_ndjson, replace, dry_run, allow_index_only) -> None:
             finally:
                 conn.close()
     except db.ImportValidationError as exc:
-        raise click.ClickException(f"rebuild rejected [{exc.code}]") from exc
+        raise _rebuild_rejection(exc) from exc
     message = f"Rebuilt audit db from {len(input_paths)} shard(s): {imported} imported, {skipped} skipped."
     if index_only:
         message += f" {len(index_only)} index-only event(s) were discarded on request."

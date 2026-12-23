@@ -348,3 +348,18 @@ def test_missing_shard_refuses_rebuild_instead_of_claiming_coverage(
     assert not path.exists()
     status = CliRunner().invoke(cli, ["status", "--json"])
     assert json.loads(status.output)["drift"]["state"] == "mismatch"
+
+
+def test_replace_without_hard_links_is_a_named_refusal(ledger, monkeypatch) -> None:
+    path, shards = ledger
+    expected = _state(path)
+
+    def refuse(*_args):
+        raise PermissionError(1, "Operation not permitted")
+
+    monkeypatch.setattr(os, "link", refuse)
+    result = CliRunner().invoke(cli, ["rebuild", "--from-ndjson", str(shards), "--replace"])
+    assert isinstance(result.exception, SystemExit)
+    assert "rebuild rejected [backup_failed]" in result.output
+    assert _state(path) == expected
+    assert not [p for p in path.parent.iterdir() if ".partial-" in p.name or ".bak-" in p.name]

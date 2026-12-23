@@ -60,6 +60,10 @@ For one `origin_stream_id`:
    exceeds the 16 KiB shard line bound, or when PostgreSQL `jsonb` would not
    return the payload named by `payload_sha256`. The latter affects NUL
    characters, negative zero and floating-point values of magnitude 1e16 or more.
+   A record with an old timestamp or event id spelling (see
+   [canonical-digests.md](canonical-digests.md)) is also refused, because PostgreSQL
+   would read some of those timestamps as another instant. A record admitted by an
+   earlier release keeps its receipt on retry.
    Its stream cannot advance past that record; the authored line remains the
    evidence. Refusals describe the problem without quoting record content.
 

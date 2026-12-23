@@ -363,3 +363,110 @@ def test_rebuild_rejects_a_payload_that_only_compares_equal_in_python(
     result = CliRunner().invoke(cli, ["rebuild", "--from-ndjson", str(source)])
     assert result.exit_code != 0
     assert "rebuild rejected [malformed_envelope]" in result.output
+
+
+# Each was admitted by release 0.2.0, and a shard line cannot be repaired.
+OLD_FORMS = {
+    "no-seconds": {"ts": "2026-04-26T12:00Z"},
+    "space": {"ts": "2026-04-26 12:00:00Z"},
+    "other-separator": {"ts": "2026-04-26x12:00:00Z"},
+    "basic": {"ts": "20260426T120000Z"},
+    "date-only": {"ts": "2026-04-26Z"},
+    "comma-fraction": {"ts": "2026-04-26T12:00:00,5Z"},
+    "created-at": {"created_at": "2026-04-26T12:00Z"},
+    "id-newline": {"id": "ad:01HWXYZ0000000000000000001\n"},
+}
+
+
+@pytest.mark.parametrize("enveloped", [False, True], ids=["legacy", "enveloped"])
+@pytest.mark.parametrize("old", OLD_FORMS.values(), ids=OLD_FORMS)
+def test_old_record_forms_stay_readable_and_do_not_block_new_events(
+    repo_root: Path, old: dict[str, str], enveloped: bool
+) -> None:
+    record = {**_base_event(event_id="ad:01HWXYZ0000000000000000001"), **old}
+    if enveloped:
+        record = with_observation_envelope(
+            record, origin_stream_id="40b89732-b2c7-4f60-98c2-199a960c2a20", origin_seq=1
+        )
+    shards = repo_root / "_artifacts" / "example-repo" / "audit"
+    shards.mkdir(parents=True)
+    shard = shards / "events-2026-04-26.ndjson"
+    line = json.dumps(record).encode() + b"\n"
+    shard.write_bytes(line)
+    runner = CliRunner()
+    add = ["add", "--type", "t", "--actor", "a", "--summary", "new", "--ts", "2026-04-27T09:00:00Z"]
+
+    added = runner.invoke(cli, add)
+    assert added.exit_code == 0, added.output
+    for extra in ([], ["--replace"]):
+        rebuilt = runner.invoke(cli, ["rebuild", "--from-ndjson", str(shards), *extra])
+        assert rebuilt.exit_code == 0, rebuilt.output
+    status = runner.invoke(cli, ["status", "--json"])
+    assert status.exit_code == 0, status.output
+    conn = db.connect(repo_root / ".auditctl" / "auditctl.db")
+    try:
+        stored = {row["summary"]: row for row in db.query_events(conn, limit=None)}
+    finally:
+        conn.close()
+    assert stored["Imported record"] == record
+    assert stored["new"]["origin_seq"] == (2 if enveloped else 1)
+    assert shard.read_bytes() == line
+
+
+@pytest.mark.parametrize("option", ["--ts", "--since", "--until"])
+def test_old_timestamp_forms_are_refused_for_new_input(repo_root: Path, option: str) -> None:
+    argv = {
+        "--ts": ["add", "--type", "t", "--actor", "a", "--summary", "s"],
+        "--since": ["list"],
+        "--until": ["list"],
+    }[option]
+    result = CliRunner().invoke(cli, [*argv, option, "2026-04-26T12:00Z"])
+    assert result.exit_code != 0
+    assert "expected YYYY-MM-DDTHH:MM:SS" in result.output
+
+
+def test_an_unreadable_line_is_located_without_being_quoted(repo_root: Path) -> None:
+    runner = CliRunner()
+    add = ["add", "--type", "t", "--actor", "a", "--summary", "s", "--ts", "2026-04-26T09:00:00Z"]
+    assert runner.invoke(cli, add).exit_code == 0
+    shards = repo_root / "_artifacts" / "example-repo" / "audit"
+    shard = shards / "events-2026-04-26.ndjson"
+    with shard.open("a") as handle:
+        handle.write("\n" + json.dumps({**_base_event(), "ts": "FAKE-CREDENTIAL"}) + "\n")
+    for argv in (add, ["rebuild", "--from-ndjson", str(shards)]):
+        result = runner.invoke(cli, argv)
+        assert result.exit_code != 0
+        assert f"{shard}, line 3" in result.output
+        assert "FAKE-CREDENTIAL" not in result.output
+
+
+def test_a_damaged_ledger_can_be_moved_aside_as_the_error_says(
+    repo_root: Path, tmp_path: Path
+) -> None:
+    runner = CliRunner()
+    add = ["add", "--type", "t", "--actor", "a", "--summary", "s", "--ts", "2026-04-26T09:00:00Z"]
+    assert runner.invoke(cli, add).exit_code == 0
+    ledger = repo_root / ".auditctl" / "auditctl.db"
+    conn = db.connect(ledger)
+    page = conn.execute(
+        "SELECT rootpage FROM sqlite_master WHERE name = 'idx_audit_event_source_ts'"
+    ).fetchone()[0]
+    size = conn.execute("PRAGMA page_size").fetchone()[0]
+    conn.close()
+    damaged = bytearray(ledger.read_bytes())
+    damaged[(page - 1) * size : (page - 1) * size + 200] = b"\xff" * 200
+    ledger.write_bytes(damaged)
+    argv = ["rebuild", "--from-ndjson", str(repo_root / "_artifacts/example-repo/audit"), "--replace"]
+
+    refused = runner.invoke(cli, argv)
+    assert refused.exit_code != 0
+    assert "rebuild rejected [destination_unwritable]" in refused.output
+    assert "move it and any -wal and -shm files" in refused.output
+
+    aside = tmp_path / "aside"
+    aside.mkdir()
+    for path in ledger.parent.glob("auditctl.db*"):
+        path.rename(aside / path.name)
+    rebuilt = runner.invoke(cli, argv)
+    assert rebuilt.exit_code == 0, rebuilt.output
+    assert "1 imported" in rebuilt.output
