@@ -19,7 +19,7 @@
   "execution": {
     "seed": null,
     "suite": "nix shell nixpkgs#postgresql --command uv run --frozen pytest -q (AUDITCTL_TEST_ATTRIBUTION_QUERY set)",
-    "passed": 509,
+    "passed": 533,
     "failed": 0,
     "skipped": 1,
     "skip_reason": "release wheel is built by the release workflow"

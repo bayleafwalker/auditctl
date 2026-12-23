@@ -5,7 +5,7 @@
     "doc_id": "auditctl.audit-write-and-rebuild",
     "revision": "git:189f7582d3393336a01875f4bade6609bb97ec87"
   },
-  "implementation_sha": "git:39524c7d12d652cb6890e109eda51cd27be53fe6",
+  "implementation_sha": "git:cfd919a32bbb69ca6e6046ed5c2e4fa31ccf1eca",
   "depth": 2,
   "environment": {
     "backend": "temporary-local-sqlite-and-filesystem-ndjson",
@@ -18,17 +18,20 @@
   "execution": {
     "seed": null,
     "suite": "nix shell nixpkgs#postgresql --command uv run --frozen pytest -q (AUDITCTL_TEST_ATTRIBUTION_QUERY set)",
-    "passed": 509,
+    "passed": 533,
     "failed": 0,
     "skipped": 1,
     "skip_reason": "release wheel is built by the release workflow",
     "faults_exercised": [
       "kill-during-import-transaction",
-      "kill-after-import-commit",
       "kill-before-and-after-backup-link",
-      "kill-before-and-after-ledger-swap",
+      "kill-between-backup-and-replacement",
+      "kill-before-and-after-commit",
       "killed-writer-leaving-wal",
-      "concurrent-open-connection",
+      "concurrent-reader",
+      "writer-arriving-mid-replace",
+      "writer-committing-after-preflight",
+      "symlinked-ledger",
       "missing-first-or-middle-shard"
     ]
   },
@@ -41,11 +44,20 @@
       ]
     },
     {
-      "property": "committed rows left in a killed writer's write-ahead log are reported as index-only and kept in the backup",
+      "property": "committed rows left in a killed writer's write-ahead log are reported as index-only and kept in the backup, also when the ledger is a symlink",
       "result": "example-tested",
       "evidence": [
         "test_rows_left_in_a_killed_writers_wal_count_as_index_only",
-        "test_backup_keeps_wal_rows_whose_loss_was_accepted"
+        "test_backup_keeps_wal_rows_whose_loss_was_accepted",
+        "test_a_symlinked_ledger_is_followed"
+      ]
+    },
+    {
+      "property": "a writer arriving during rebuild --replace commits after it with an intact ledger; one that committed after the preflight stops it",
+      "result": "concurrency-tested",
+      "evidence": [
+        "test_a_writer_arriving_mid_replace_commits_after_it",
+        "test_an_event_committed_after_the_preflight_stops_the_replace"
       ]
     }
   ],
