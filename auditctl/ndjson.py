@@ -7,7 +7,12 @@ import os
 from pathlib import Path
 from typing import Iterator
 
-from .validation import canonical_json, validate_event_object
+from .validation import (
+    ENVELOPE_FIELDS,
+    RECORD_CLASSES,
+    canonical_json,
+    validate_event_object,
+)
 
 
 # Keep individual audit records small enough that the append-only recovery
@@ -28,27 +33,12 @@ class ImportInputError(ValueError):
 def _validation_code(raw: object) -> str:
     if not isinstance(raw, dict):
         return "malformed_record"
-    envelope_fields = {
-        "event_id",
-        "schema_version",
-        "record_class",
-        "origin_stream_id",
-        "origin_seq",
-        "event_type",
-        "runtime_session_id",
-        "occurred_at",
-        "basis_revision",
-        "correlation_id",
-        "causation_id",
-        "payload",
-        "payload_sha256",
-    }
-    if envelope_fields & set(raw):
-        if envelope_fields - set(raw):
+    if ENVELOPE_FIELDS & set(raw):
+        if ENVELOPE_FIELDS - set(raw):
             return "malformed_envelope"
         if raw.get("schema_version") != 1:
             return "unsupported_schema"
-        if raw.get("record_class") != "observation":
+        if raw.get("record_class") not in RECORD_CLASSES:
             return "unsupported_record_class"
         return "malformed_envelope"
     return "malformed_record"

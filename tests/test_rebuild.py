@@ -345,3 +345,21 @@ def test_an_unaccepted_hole_is_still_a_discontinuity(repo_root: Path) -> None:
     )
     assert result.exit_code != 0
     assert "origin_discontinuity" in result.output
+
+
+@pytest.mark.parametrize("altered", [True, 1.0], ids=["true-for-1", "1.0-for-1"])
+def test_rebuild_rejects_a_payload_that_only_compares_equal_in_python(
+    repo_root: Path, tmp_path: Path, altered: object
+) -> None:
+    event = with_observation_envelope(
+        {**_base_event(event_id="ad:01HWXYZ0000000000000000001"), "metadata": {"n": 1}},
+        origin_stream_id="40b89732-b2c7-4f60-98c2-199a960c2a20",
+        origin_seq=1,
+        record_class="decision",
+    )
+    event["payload"] = {**event["payload"], "metadata": {"n": altered}}
+    source = tmp_path / "events-2026-04-26.ndjson"
+    source.write_text(json.dumps(event) + "\n")
+    result = CliRunner().invoke(cli, ["rebuild", "--from-ndjson", str(source)])
+    assert result.exit_code != 0
+    assert "rebuild rejected [malformed_envelope]" in result.output

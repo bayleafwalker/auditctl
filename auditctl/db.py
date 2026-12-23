@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -16,6 +18,21 @@ class ImportValidationError(ValueError):
     def __init__(self, code: str, message: str) -> None:
         self.code = code
         super().__init__(f"{code}: {message}")
+
+
+def _connect_read_only(db_path: Path) -> sqlite3.Connection:
+    """Read committed state without creating sidecars or altering the ledger.
+
+    ``immutable=1`` ignores a write-ahead log. A log is only left behind by a
+    process that died or is still running, and then it holds committed rows that
+    the main file lacks, so skipping it would report them as absent.
+    """
+    wal = db_path.with_name(db_path.name + "-wal")
+    pending = wal.exists() and wal.stat().st_size > 0
+    options = "mode=ro" if pending else "mode=ro&immutable=1"
+    conn = sqlite3.connect(f"file:{db_path}?{options}", uri=True)
+    conn.row_factory = sqlite3.Row
+    return conn
 
 
 def _migration_1(conn: sqlite3.Connection) -> None:
@@ -458,12 +475,9 @@ def validate_import_batch(
         finally:
             conn.close()
         return
-    # immutable=1 prevents SQLite from creating WAL/SHM sidecars during the
-    # rejection preflight.  The subsequent writer transaction revalidates to
-    # close the ordinary local-writer race.
-    uri = f"file:{db_path}?mode=ro&immutable=1"
-    conn = sqlite3.connect(uri, uri=True)
-    conn.row_factory = sqlite3.Row
+    # The subsequent writer transaction revalidates to close the ordinary
+    # local-writer race.
+    conn = _connect_read_only(db_path)
     try:
         _validate_import_batch(conn, unique, accepted_missing_seqs)
     except sqlite3.Error as exc:
@@ -487,9 +501,7 @@ def index_only_events(
     if not db_path.exists():
         return []
     batch_ids = {event["id"] for event in _deduplicate_batch(events)}
-    uri = f"file:{db_path}?mode=ro&immutable=1"
-    conn = sqlite3.connect(uri, uri=True)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_read_only(db_path)
     try:
         rows = conn.execute(
             # origin_seq is selected because these events hold sequence numbers that
@@ -603,3 +615,69 @@ def import_events(
         conn.rollback()
         raise
     return imported, skipped
+
+
+def _link_backup(db_path: Path, stamp: str) -> Path:
+    """Name the current ledger file as a backup without replacing an earlier one."""
+    attempt = 0
+    while True:
+        suffix = f".bak-{stamp}" + (f"-{attempt}" if attempt else "")
+        backup = db_path.with_name(db_path.name + suffix)
+        try:
+            os.link(db_path, backup)
+            return backup
+        except FileExistsError:
+            attempt += 1
+
+
+def replace_with_events(
+    db_path: Path,
+    events: Iterable[dict[str, Any]],
+    accepted_missing_seqs: frozenset[int] | None = None,
+    *,
+    stamp: str,
+) -> tuple[int, int]:
+    """Build a new ledger beside the old one, then swap it in with one rename.
+
+    A process killed at any point leaves either the complete old ledger or the
+    complete new one at ``db_path``. At worst an unused staging file or an extra
+    name for the old ledger remains. The backup includes rows that were still in
+    the old write-ahead log.
+    """
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, staged_name = tempfile.mkstemp(
+        prefix=f"{db_path.name}.rebuild-", dir=db_path.parent
+    )
+    os.close(descriptor)
+    staged = Path(staged_name)
+    try:
+        conn = connect(staged)
+        try:
+            init_db(conn)
+            counts = import_events(conn, events, accepted_missing_seqs)
+        finally:
+            conn.close()
+        if not db_path.exists():
+            os.replace(staged, db_path)
+            return counts
+        staged.chmod(db_path.stat().st_mode & 0o777)
+        old = sqlite3.connect(str(db_path), isolation_level=None)
+        try:
+            # Leaving WAL mode folds the log into the main file, removes it, and
+            # fails while any other connection is open. Without this the log would
+            # be dropped from the backup, or replayed onto the new file.
+            if old.execute("PRAGMA journal_mode = DELETE").fetchone()[0] != "delete":
+                raise ImportValidationError(
+                    "destination_busy", "another process has the ledger open"
+                )
+            old.execute("BEGIN EXCLUSIVE")
+            _link_backup(db_path, stamp)
+            os.replace(staged, db_path)
+        except sqlite3.OperationalError as exc:
+            raise ImportValidationError("destination_busy", str(exc)) from exc
+        finally:
+            old.close()
+        return counts
+    finally:
+        for name in (staged_name, staged_name + "-wal", staged_name + "-shm"):
+            Path(name).unlink(missing_ok=True)

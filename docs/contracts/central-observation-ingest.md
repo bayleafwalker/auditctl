@@ -56,6 +56,17 @@ For one `origin_stream_id`:
    expected and received sequence.
 8. The observation, receipt, and cursor advance commit in one PostgreSQL
    transaction.
+9. A new observation is refused, without residue, when its canonical envelope
+   exceeds the 16 KiB shard line bound, or when PostgreSQL `jsonb` would not
+   return the payload named by `payload_sha256`. The latter affects NUL
+   characters, negative zero and floating-point values of magnitude 1e16 or more.
+   Its stream cannot advance past that record; the authored line remains the
+   evidence. Refusals describe the problem without quoting record content.
+
+The canonical spelling and digest rules are in
+[canonical-digests.md](canonical-digests.md). Producer timestamps are stored as
+instants, so the record digest is recomputable from the authored line, not from
+the stored columns; the payload digest is recomputable from both.
 
 The synchronization order is therefore schema-scoped event advisory lock,
 then origin-stream row lock. The first protects global event identity across
@@ -134,7 +145,9 @@ Disposable-PostgreSQL tests establish within their stated bounds:
 - checksum drift and newer-schema refusal;
 - duplicate, lost-response retry, conflict, gap, and bounded-read behaviour;
 - concurrent identical submission returning one receipt;
-- separate schemas retaining isolated histories; and
+- separate schemas retaining isolated histories;
+- a client killed before or after commit converging on one observation;
+- logical dump and restore preserving observations, digests and receipts; and
 - runtime DDL denial, runtime-role rotation, and migration-role service refusal.
 
 The owner adapter's catalog metadata and handler-to-application-core mapping

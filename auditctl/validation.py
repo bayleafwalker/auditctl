@@ -121,8 +121,11 @@ def validate_timestamp(value: str) -> str:
         raise ValueError("timestamp must be an ISO UTC value ending in Z")
     try:
         datetime.fromisoformat(value[:-1] + "+00:00")
-    except ValueError as exc:
-        raise ValueError(f"invalid timestamp: {value}") from exc
+    except ValueError:
+        # Refusals name the field, never its content, and drop the cause because
+        # datetime's own message quotes the value. A misplaced credential would
+        # otherwise reach stderr, hook logs, adapter rejections and traces.
+        raise ValueError("invalid timestamp: not an ISO UTC value") from None
     return value
 
 
@@ -133,15 +136,15 @@ def parse_timestamp(value: str) -> datetime:
 
 def validate_event_id(value: str) -> str:
     if not EVENT_ID_RE.match(value):
-        raise ValueError(f"invalid audit event id: {value}")
+        raise ValueError("invalid audit event id: expected ad:<26-character ULID>")
     return value
 
 
 def validate_refs(refs: list[str]) -> list[str]:
-    for ref in refs:
+    for position, ref in enumerate(refs, start=1):
         if not ref.startswith(VALID_REF_PREFIXES):
             prefixes = ", ".join(VALID_REF_PREFIXES)
-            raise ValueError(f"invalid ref '{ref}'; expected one of: {prefixes}")
+            raise ValueError(f"invalid ref at position {position}; expected one of: {prefixes}")
     return refs
 
 
@@ -204,7 +207,7 @@ def validate_actionq_session_exit_metadata(event: dict[str, Any]) -> None:
         )
     expected_actor = f"actionq:{runtime_session_id}"
     if event.get("actor") != expected_actor:
-        raise ValueError(f"actor must equal {expected_actor!r} for activated dispatch-result metadata")
+        raise ValueError("actor must equal actionq:<runtime_session_id> for activated dispatch-result metadata")
 
     for key, limit in ACTIONQ_SESSION_EXIT_BOUNDS.items():
         value = metadata[key]
@@ -357,7 +360,7 @@ def validate_resolved_context(event: dict[str, Any]) -> None:
     known = set(RESOLVED_CONTEXT_FIELDS) | set(RESOLVED_CONTEXT_OPTIONAL_FIELDS)
     unknown = sorted(set(context) - known)
     if unknown:
-        raise ValueError(f"unknown resolved_context field(s): {', '.join(unknown)}")
+        raise ValueError(f"{len(unknown)} unknown resolved_context field(s)")
     for key in RESOLVED_CONTEXT_FIELDS:
         if not isinstance(context[key], str) or not context[key]:
             raise ValueError(f"resolved_context.{key} must be a non-empty string")
@@ -403,7 +406,7 @@ def validate_event_object(event: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("event_type must match the audit event type")
         if event["occurred_at"] != event["ts"]:
             raise ValueError("occurred_at must match the audit timestamp")
-        if event["schema_version"] != 1:
+        if type(event["schema_version"]) is not int or event["schema_version"] != 1:
             raise ValueError("schema_version must be 1")
         if event["record_class"] not in RECORD_CLASSES:
             raise ValueError(f"record_class must be one of: {', '.join(RECORD_CLASSES)}")
@@ -423,11 +426,13 @@ def validate_event_object(event: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(event["payload_sha256"], str) or not SHA256_RE.match(event["payload_sha256"]):
             raise ValueError("payload_sha256 must be a lowercase SHA-256 digest")
         expected_payload = observation_payload(event)
-        if event["payload"] != expected_payload:
+        expected_json = canonical_payload_json(expected_payload)
+        # Compared in canonical form: Python treats 1, 1.0 and True as equal, so an
+        # object comparison would accept a payload whose own bytes do not hash to
+        # the digest checked below.
+        if canonical_payload_json(event["payload"]) != expected_json:
             raise ValueError("payload does not match the canonical audit payload mapping")
-        expected_digest = hashlib.sha256(
-            canonical_payload_json(expected_payload).encode("utf-8")
-        ).hexdigest()
+        expected_digest = hashlib.sha256(expected_json.encode("utf-8")).hexdigest()
         if event["payload_sha256"] != expected_digest:
             raise ValueError("payload_sha256 does not match the canonical audit payload")
     return event

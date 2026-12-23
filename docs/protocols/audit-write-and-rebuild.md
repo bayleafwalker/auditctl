@@ -75,7 +75,7 @@ Shard append uses an exclusive advisory file lock, append mode, one encoded line
 ## Rebuild
 
 Rebuild preflights the complete input batch before opening a writer transaction
-or, with `--replace`, moving the destination database. Rejection is typed and
+or, with `--replace`, replacing the destination database. Rejection is typed and
 fail-closed: unsupported envelope schema or class, malformed envelope, corrupt
 or missing shard, origin-stream discontinuity, and an incompatible reuse of an
 event ID reject the entire batch. Rejection does not import a prefix, advance a
@@ -85,9 +85,21 @@ shard, or replace the destination database.
 An exact canonical retry of an existing event ID is the sole duplicate that is
 skipped. A same ID with any persisted record difference is not a retry. Legacy
 records with no envelope fields remain an explicitly supported rebuild path and
-do not participate in producer-stream cursor advancement. `--replace` backs up
-the current database only after the input has passed an empty-ledger preflight;
-it never rewrites source shards.
+do not participate in producer-stream cursor advancement.
+
+After the input has passed an empty-ledger preflight, `--replace` builds the new
+ledger in a staging file, folds the old ledger's write-ahead log into its main
+file, links that file to a new backup name, and swaps the staging file in with one
+rename. A process killed at any step leaves the whole old or the whole new ledger
+in place, and running the command again converges. It can also leave an unused
+`auditctl.db.rebuild-*` file, or a `.bak-*` name that still refers to the live
+ledger. If another process has the ledger open, the command stops with
+`destination_busy` and changes nothing. A writer that opened the old file before
+the swap can still commit to it afterwards; its shard line is then recovered by
+the next writer or rebuild. Source shards are never rewritten.
+
+Preflight reads committed rows from a write-ahead log left by a killed writer, so
+they count as index-only events instead of disappearing.
 
 ## Safety properties
 

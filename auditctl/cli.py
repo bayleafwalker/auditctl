@@ -4,7 +4,6 @@ import json
 import hashlib
 import os
 import shlex
-import shutil
 from difflib import get_close_matches
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -798,17 +797,23 @@ def rebuild_cmd(from_ndjson, replace, dry_run, allow_index_only) -> None:
         click.echo(summary)
         return
 
-    if replace and paths.db_path.exists():
-        backup = paths.db_path.with_name(paths.db_path.name + f".bak-{_now().replace(':', '').replace('-', '')}")
-        backup.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(paths.db_path), str(backup))
-
-    conn = db.connect(paths.db_path)
     try:
-        db.init_db(conn)
-        imported, skipped = db.import_events(conn, events, accepted_missing_seqs)
-    finally:
-        conn.close()
+        if replace:
+            imported, skipped = db.replace_with_events(
+                paths.db_path,
+                events,
+                accepted_missing_seqs,
+                stamp=_now().replace(":", "").replace("-", ""),
+            )
+        else:
+            conn = db.connect(paths.db_path)
+            try:
+                db.init_db(conn)
+                imported, skipped = db.import_events(conn, events, accepted_missing_seqs)
+            finally:
+                conn.close()
+    except db.ImportValidationError as exc:
+        raise click.ClickException(f"rebuild rejected [{exc.code}]") from exc
     message = f"Rebuilt audit db from {len(input_paths)} shard(s): {imported} imported, {skipped} skipped."
     if index_only:
         message += f" {len(index_only)} index-only event(s) were discarded on request."

@@ -1,0 +1,431 @@
+{
+ "schema_version": "auditctl-golden-vectors/v1",
+ "digest_domain": "auditctl-central-v1",
+ "records": [
+  {
+   "name": "base",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "3ba0f67fb35d4fb4572f5ea84727d3a105e13efda9eeef2cfe345fb4a5eed159",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69",
+   "record_sha256": "8fa0c2cf427b040c129a3f37bb525f7176cd0cc75c7854c9fd354ddfdd720d6d"
+  },
+  {
+   "name": "map-order-and-whitespace",
+   "line": "{\"payload_sha256\" : \"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\" , \"payload\" : {\"summary\" : \"golden vector\" , \"detail\" : null , \"refs\" : [\"wi:1\"] , \"source\" : \"vectors\" , \"metadata\" : {\"n\" : 1 , \"a\" : {\"y\" : 2 , \"x\" : 1}}} , \"causation_id\" : null , \"correlation_id\" : null , \"basis_revision\" : null , \"occurred_at\" : \"2026-07-21T12:00:00Z\" , \"runtime_session_id\" : null , \"event_type\" : \"vector\" , \"origin_seq\" : 1 , \"origin_stream_id\" : \"40b89732-b2c7-4f60-98c2-199a960c2a20\" , \"record_class\" : \"observation\" , \"schema_version\" : 1 , \"event_id\" : \"ad:00000000000000000000000001\" , \"created_at\" : \"2026-07-21T12:00:01Z\" , \"metadata\" : {\"n\" : 1 , \"a\" : {\"y\" : 2 , \"x\" : 1}} , \"source\" : \"vectors\" , \"refs\" : [\"wi:1\"] , \"detail\" : null , \"summary\" : \"golden vector\" , \"actor\" : \"vector:fixture\" , \"type\" : \"vector\" , \"ts\" : \"2026-07-21T12:00:00Z\" , \"id\" : \"ad:00000000000000000000000001\"}",
+   "raw_line_sha256": "c0223bce01fd6a42d04e74e0008bd67ac54926b43938d0e8f297ac554dd1ed6e",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69",
+   "record_sha256": "8fa0c2cf427b040c129a3f37bb525f7176cd0cc75c7854c9fd354ddfdd720d6d",
+   "same_record_as": "base"
+  },
+  {
+   "name": "nested-map-order",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"y\":2,\"x\":1},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"y\":2,\"x\":1},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "f5bd8e892402091061082ebbb09be9fba3a0a61cfb2324f5c5716ea52ae8c47b",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69",
+   "record_sha256": "8fa0c2cf427b040c129a3f37bb525f7176cd0cc75c7854c9fd354ddfdd720d6d",
+   "same_record_as": "base"
+  },
+  {
+   "name": "unknown-top-level-field",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"future_field\":{\"v\":2},\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "c16c13c7711e3ddc66a83bc204e837c45ceb8274400bdb67f5b7fc80f09d3031",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69",
+   "record_sha256": "8fa0c2cf427b040c129a3f37bb525f7176cd0cc75c7854c9fd354ddfdd720d6d",
+   "same_record_as": "base"
+  },
+  {
+   "name": "resolved-context-five-fields",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"resolved_context\":{\"artifacts_root\":\"/r\",\"published_from\":\"/r\",\"repo_id\":\"r\",\"repo_root\":\"/r\",\"resolution_source\":\"git\"},\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "63606cdba91c8bcde7aa4058f2deb717573eebfadaf73092d06d71d4b23aec24",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69",
+   "record_sha256": "8fa0c2cf427b040c129a3f37bb525f7176cd0cc75c7854c9fd354ddfdd720d6d",
+   "same_record_as": "base"
+  },
+  {
+   "name": "resolved-context-stream-class",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"resolved_context\":{\"artifacts_root\":\"/r\",\"published_from\":\"/r\",\"repo_id\":\"r\",\"repo_root\":\"/r\",\"resolution_source\":\"git\",\"stream_class\":\"fixture\"},\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "95a8f4e680263f3d9bec007f0f165e20f4d06f43e3d1c6653209dec3e68ed1b5",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69",
+   "record_sha256": "8fa0c2cf427b040c129a3f37bb525f7176cd0cc75c7854c9fd354ddfdd720d6d",
+   "same_record_as": "base"
+  },
+  {
+   "name": "legacy-without-envelope",
+   "line": "{\"actor\":\"vector:fixture\",\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "53b59377cfba514bbc8a9bcef6bc16e24d57a95359f1b334bbd834102f62626d",
+   "canonical_payload": null,
+   "payload_sha256": null,
+   "record_sha256": null
+  },
+  {
+   "name": "decision-class",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"decision\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "8be80920a6b9ad1ec12feed84d6e99f1671728613d27a8adc3d384eb9c13a4af",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69",
+   "record_sha256": "1ee98842798bf18ae66a8cae7b2579b1906eae1d8d8f31543ef66048dfddcebd",
+   "differs_from": "base"
+  },
+  {
+   "name": "altered-actor",
+   "line": "{\"actor\":\"vector:other\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "dfc54ce91acdc15fe4c2b9a07462f72a16ce0e8b2fa0fb1568a93bfcd9236a80",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69",
+   "record_sha256": "88c57b98faa006e5df633c3376a010e459f38f9193279de67abf8408fc4ea445",
+   "differs_from": "base"
+  },
+  {
+   "name": "altered-sequence",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":2,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "04f15c909d4f6d5aa8f8dd12b7510862b50d1e87b387cd927816ebf0cc988968",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69",
+   "record_sha256": "4380d0f57bbae5b7159976aaee972450d918b300a0a86122356e0eb0388e90d5",
+   "differs_from": "base"
+  },
+  {
+   "name": "altered-created-at",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:02Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "1918ae2c2aba3277b4afb8c5c80e0ccda73a5f45c3367b7c3657dcaf6219ac0d",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69",
+   "record_sha256": "697f37a75727aea4eef3194c6ec8af18dfce57fbc18ca0c24f499ec00038f863",
+   "differs_from": "base"
+  },
+  {
+   "name": "timestamp-spelling",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00.0Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00.0Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "dcabcdc3a301a755559a91a63e2d90e91678a70f8b6073807423c760ea960508",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69",
+   "record_sha256": "284d2d46e2b7dd7c58a377f67a04ee1f82a021f38202ccfd50156a2990e82c29",
+   "differs_from": "base"
+  },
+  {
+   "name": "empty-string-detail",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":\"\",\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":\"\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"afb979b6c9b70c4818ebc4decc92d19f090d6a11c9c3e7786e473fb193b6241b\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "cc1ec4f9b3b8c54f77bd8cc3fcfaa1722726fecfbb4c586208f678be484b9d36",
+   "canonical_payload": "{\"detail\":\"\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "afb979b6c9b70c4818ebc4decc92d19f090d6a11c9c3e7786e473fb193b6241b",
+   "record_sha256": "2ddb97040758fe22375d0e807c1d86fbcc5611baff41e2f92d41e1f96697f266",
+   "differs_from": "base"
+  },
+  {
+   "name": "array-order",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:2\",\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"5d97c9ce85602d969c96b5245a7d68dc1428d73d980662e25b3dfcf8b3c64cb0\",\"record_class\":\"observation\",\"refs\":[\"wi:2\",\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "9957ae4418ee8a843e5cbd06a5f28fadb8f89bdee1a761856a81b2ba17354dc3",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:2\",\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "5d97c9ce85602d969c96b5245a7d68dc1428d73d980662e25b3dfcf8b3c64cb0",
+   "record_sha256": "633584c0bd35163df48a85a046e8950da4a205584036217ed2d2f59bc0581afa",
+   "differs_from": "base"
+  },
+  {
+   "name": "unknown-metadata-key",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"future\":null,\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"future\":null,\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"dc757214857f68a9ff0d3b129e6fbb9a636a5a1c289d928d1b291e1a7006cfb7\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "8073e533374bff3b6993f1c71f1c5f13b7b66c10e375a2bd02d2922210f64ee4",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"future\":null,\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "dc757214857f68a9ff0d3b129e6fbb9a636a5a1c289d928d1b291e1a7006cfb7",
+   "record_sha256": "76dd9e33c12044d8e8665a62ff7b1d244b8b66b678accda89cbc28962d24f163",
+   "differs_from": "base"
+  },
+  {
+   "name": "integer-one",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"f60ce24304fd2158592288ae7d0201eac6ece419d26a85d43632306163589cb5\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "04fab12a6046899efa15bdc19cd91cb39058b3c55a4a4bbfad7e58a3019f6191",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "f60ce24304fd2158592288ae7d0201eac6ece419d26a85d43632306163589cb5",
+   "record_sha256": "aebd94cd2888562e344ac264d426e5b96d1956d68c1c0c4ac3c2f6e8e2047d7b"
+  },
+  {
+   "name": "float-one",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":1.0},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":1.0},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"af9b16493931d5b2c9d4f5a0ae9f60d5bce394f3ef5474b9d459e4f008303201\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "8daf66a030aeab171119b579afd99f7dd48cfeedbc595a56b988ea3fe8a9c3ab",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":1.0},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "af9b16493931d5b2c9d4f5a0ae9f60d5bce394f3ef5474b9d459e4f008303201",
+   "record_sha256": "11fe291e386f4cab49b05094c32d86fa2644f8d6a996429e0ef3fe9fcb291797",
+   "differs_from": "integer-one"
+  },
+  {
+   "name": "boolean-true",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":true},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":true},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"e218c37f06e751bf157ef260baf407d503eec1fc637cb90982ca87e910b385d6\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "d67411f5387c30287b248de4d0fd348be8fd491c288653caa958dfb20dc868e4",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":true},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "e218c37f06e751bf157ef260baf407d503eec1fc637cb90982ca87e910b385d6",
+   "record_sha256": "7401baa4dac4f404609b89480d159512ae2f8ce5131ee7e46374f49099aa116a",
+   "differs_from": "integer-one"
+  },
+  {
+   "name": "string-one",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":\"1\"},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":\"1\"},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e3058fa7d02e816bc2ad3e77a319b0375f1bf17e431a8cb8b832be47f93ce62\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "ade245df9493a62a06d57ead448d3d90c0486124f588dca0f63dcb60ef747bc6",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":\"1\"},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2e3058fa7d02e816bc2ad3e77a319b0375f1bf17e431a8cb8b832be47f93ce62",
+   "record_sha256": "589291eaf810ab2a40bce60b62a021ec024b7966ee628e625a7dbacab0f3c8ca",
+   "differs_from": "integer-one"
+  },
+  {
+   "name": "float-trailing-zeros",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":1.000},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":1.000},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"af9b16493931d5b2c9d4f5a0ae9f60d5bce394f3ef5474b9d459e4f008303201\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "e99924159bc2aa124958e11dd1a466db304e1e77da19c9448afb007baa363f3e",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":1.0},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "af9b16493931d5b2c9d4f5a0ae9f60d5bce394f3ef5474b9d459e4f008303201",
+   "record_sha256": "11fe291e386f4cab49b05094c32d86fa2644f8d6a996429e0ef3fe9fcb291797",
+   "same_record_as": "float-one"
+  },
+  {
+   "name": "float-exponent-spelling",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":10e-1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":10e-1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"af9b16493931d5b2c9d4f5a0ae9f60d5bce394f3ef5474b9d459e4f008303201\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "91974d6488e49e78a7938b21c2facd142b16d49a4336adb74d13d63fb14a9989",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":1.0},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "af9b16493931d5b2c9d4f5a0ae9f60d5bce394f3ef5474b9d459e4f008303201",
+   "record_sha256": "11fe291e386f4cab49b05094c32d86fa2644f8d6a996429e0ef3fe9fcb291797",
+   "same_record_as": "float-one"
+  },
+  {
+   "name": "integer-negative-zero",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":-0},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":-0},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"0d5f91eb6ee6134267aeb586fe9f1ed4fa789147bec70f5d1f8577632c184090\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "f4c8f199b4af1ddae5214dd01dd7a4ba975199dad6d18de626b87fb0012d4722",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":0},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "0d5f91eb6ee6134267aeb586fe9f1ed4fa789147bec70f5d1f8577632c184090",
+   "record_sha256": "06df39e0128f99ba9d48e3f1ce28dc31c833234795f46f650f4e3f5718afe437"
+  },
+  {
+   "name": "float-negative-zero",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":-0.0},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":-0.0},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"5c14c3bad4232be27687261bc909b84bc692c48cf396b0786ad0d3a56c3357d5\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "bde672e0b557fe4a27a6e3d5a7a5d8af8a9a6ba08cb87375545b07c5b419c239",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":-0.0},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "5c14c3bad4232be27687261bc909b84bc692c48cf396b0786ad0d3a56c3357d5",
+   "record_sha256": "70443f7e6d7b1482f1536d6972d5a7fc0b744c3bb2f8991b582fb080f2c42708",
+   "differs_from": "integer-negative-zero"
+  },
+  {
+   "name": "integer-above-2-53",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":9007199254740993},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":9007199254740993},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"bf530471cfc43f099dd474fbdb0d52d756b6408ceebb24d55c7c8f312114e829\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "f58244dd6850213eefeff171f22b1a57d749476aec3b436936c83250f2943999",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":9007199254740993},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "bf530471cfc43f099dd474fbdb0d52d756b6408ceebb24d55c7c8f312114e829",
+   "record_sha256": "1b4b2000295e350af19ed788a63219e07d0e8234f26a8f850d9a7d7dbf5ba12e"
+  },
+  {
+   "name": "integer-2-53",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":9007199254740992},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":9007199254740992},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"c3e279ea3ab93af4b1f3c56db3aebad177710579a99a17a47b64a00110dfaf1b\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "08914280619425bd32619d53905cd5b46488a6a384797ad2c43d9115dee95294",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":9007199254740992},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "c3e279ea3ab93af4b1f3c56db3aebad177710579a99a17a47b64a00110dfaf1b",
+   "record_sha256": "84255412621d9509534ce5ac154aed027acabe7a06b21b082dd32eba6216d4c8",
+   "differs_from": "integer-above-2-53"
+  },
+  {
+   "name": "integer-above-64-bit",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":18446744073709551617},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":18446744073709551617},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"c130e95cc8a5f1a7efec7511f52466e5eceec6fa16f1919c31fff192bdc43a02\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "c29784737a913d4d663338520ee9af6616fab220070054a39ab0cd4bfb1d4d52",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":18446744073709551617},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "c130e95cc8a5f1a7efec7511f52466e5eceec6fa16f1919c31fff192bdc43a02",
+   "record_sha256": "e994c7e9c9f5fbe9ab4e5b79db76d5d32387ca63cc4da194c32561eb40bcaaea"
+  },
+  {
+   "name": "float-1e16",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":1e16},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":1e16},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"4c9bb4a5557ea6631ea48b7f088a326f183b0eb0caaaf7a04a7942018c67591c\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "457bf208ea54f06b32d49ea6ceec3d7f915d92ef9d88ca094a02db6ec8fcec94",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":1e+16},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "4c9bb4a5557ea6631ea48b7f088a326f183b0eb0caaaf7a04a7942018c67591c",
+   "record_sha256": "2850ddcb5443ad2adc246ca94726973f32ac0d68159b3630a027e689c8b8ca0d"
+  },
+  {
+   "name": "integer-1e16",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":10000000000000000},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":10000000000000000},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"b40310efb74534a6e80c8879601da3451d87e4bbb9f654c798d38398d39a4266\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "527e77e34b2e50654aae0d1af580da0881b9baf598f7d69a2c797fff9de1cd9f",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":10000000000000000},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "b40310efb74534a6e80c8879601da3451d87e4bbb9f654c798d38398d39a4266",
+   "record_sha256": "a55e81d6c1e0d8021c8475c715fd5c3f4356f4d134edaa1f618a9cb742afd745",
+   "differs_from": "float-1e16"
+  },
+  {
+   "name": "float-below-1e16",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":9999999999999998.0},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":9999999999999998.0},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"cca9b41111b0ae6981e3d6e5af126680206640851231d81fa666960f8fde715f\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "ec0bce1d77fc87778d924e6b4b2433c4dca0c2c942d74db3211a70f8222813da",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":9999999999999998.0},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "cca9b41111b0ae6981e3d6e5af126680206640851231d81fa666960f8fde715f",
+   "record_sha256": "320e099fca7ad9b3a6082cd1d54e6e2db576cab1807da5f90e836fc1c59bbcb3"
+  },
+  {
+   "name": "float-1e-4",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":0.0001},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":0.0001},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"48d7302bffa6ac7d40e84b368f22ee78d00c52616b36466869f95739fa686d7f\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "62e4d3a82704379dcbf4deec8088b7906171a6b1b4882f3f73318ffc38848013",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":0.0001},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "48d7302bffa6ac7d40e84b368f22ee78d00c52616b36466869f95739fa686d7f",
+   "record_sha256": "c0985451be4fc81bbfb2aa47226f5185a0daa0c3e417b7268177af75ed967f62"
+  },
+  {
+   "name": "float-1e-5",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":0.00001},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":0.00001},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"8960e37d50642fb4cc1375d4ff2e688070ba9f44b46b97a4e5df5d0d515d5cc4\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "53ffd360adb763c995043e4dbd6d88b5d49c5f9b4acf3a87867baa449916531a",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":1e-05},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "8960e37d50642fb4cc1375d4ff2e688070ba9f44b46b97a4e5df5d0d515d5cc4",
+   "record_sha256": "82808eef0fe55cef35147aadecdef2b163853fca8f1c7014f53cf3e31f8a460f"
+  },
+  {
+   "name": "float-shortest-digits",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":0.1000000000000000055511151231257827},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":0.1000000000000000055511151231257827},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"e080f93b69e58a955d46ba2e37ed5605f8f2fd457f4941b736b6e9c60685bfd9\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "60f708b7dddf1caf5af352d141c3d21eed87629abb0a5d9d82f11a9e88cef6fe",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":0.1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "e080f93b69e58a955d46ba2e37ed5605f8f2fd457f4941b736b6e9c60685bfd9",
+   "record_sha256": "a609f8c56331d818e88232b62915e660e68621d6fedeacf55c17c712b9225fa0"
+  },
+  {
+   "name": "float-smallest-subnormal",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":5e-324},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":5e-324},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2b51ea5494143d785b9e228a3815d8a3312b916cfeb05e66a633711a1b2aa952\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "6f350c2626a5fbd8afa549a813afd10aa3777af04d0be54e4fdeb5e58682ac7c",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":5e-324},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "2b51ea5494143d785b9e228a3815d8a3312b916cfeb05e66a633711a1b2aa952",
+   "record_sha256": "9b2a3146c568a086fb783d406cdd874371b832970cdb2748dd33e7b533096a50"
+  },
+  {
+   "name": "float-largest",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":1.7976931348623157e308},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":1.7976931348623157e308},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"f011a4a7ceb0925842ad4d52bdd1faae28a8f93cc14ab8629e88d5f9beebae33\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "6f54ca7e7dd33f371b991c4295d4b16335df8bf515341884f7ccfe970a73d87f",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":1.7976931348623157e+308},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "f011a4a7ceb0925842ad4d52bdd1faae28a8f93cc14ab8629e88d5f9beebae33",
+   "record_sha256": "1f67e4d586eb211d32288c35f71304a46324e66c01a588c4ad1209ea6afc10fa"
+  },
+  {
+   "name": "float-underflow",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"n\":1e-400},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"n\":1e-400},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"84c7b41b5d41a855e7431d2823f163388d68b6a941fa9e7b4704e3c74b4e58eb\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "531ace38eb7a3092174a9221320ff1c3ca2fb7d6d1d38e9a14953ccdb9c07686",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"n\":0.0},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "84c7b41b5d41a855e7431d2823f163388d68b6a941fa9e7b4704e3c74b4e58eb",
+   "record_sha256": "b13ee38439bd934b4b0f32324b8537836a5a81c0e1eb0a9a85cf9caad4e1d29d"
+  },
+  {
+   "name": "unicode-raw",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"caf\u00e9 \u6771\u4eac \ud83d\ude00 \u2028\u2029\u007f</script>&\"},\"payload_sha256\":\"91ca2141f223bbba14a0757c356244e1e7f651b0a776f8df85d94cebbdd92799\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"caf\u00e9 \u6771\u4eac \ud83d\ude00 \u2028\u2029\u007f</script>&\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "918b1598793b8a4c35c3c91112e8b572e0d80e50407d57489b04ae39078f97cd",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"caf\u00e9 \u6771\u4eac \ud83d\ude00 \u2028\u2029\u007f</script>&\"}",
+   "payload_sha256": "91ca2141f223bbba14a0757c356244e1e7f651b0a776f8df85d94cebbdd92799",
+   "record_sha256": "0fdb9bdf7591c8ebe6a5b3444c3be7d54fc33381d4630c529a79260ae79868c9"
+  },
+  {
+   "name": "unicode-escaped",
+   "line": "{\"id\": \"ad:00000000000000000000000001\", \"ts\": \"2026-07-21T12:00:00Z\", \"type\": \"vector\", \"actor\": \"vector:fixture\", \"summary\": \"caf\\u00e9 \\u6771\\u4eac \\ud83d\\ude00 \\u2028\\u2029\\u007f</script>&\", \"detail\": null, \"refs\": [\"wi:1\"], \"source\": \"vectors\", \"metadata\": {\"n\": 1, \"a\": {\"y\": 2, \"x\": 1}}, \"created_at\": \"2026-07-21T12:00:01Z\", \"event_id\": \"ad:00000000000000000000000001\", \"schema_version\": 1, \"record_class\": \"observation\", \"origin_stream_id\": \"40b89732-b2c7-4f60-98c2-199a960c2a20\", \"origin_seq\": 1, \"event_type\": \"vector\", \"runtime_session_id\": null, \"occurred_at\": \"2026-07-21T12:00:00Z\", \"basis_revision\": null, \"correlation_id\": null, \"causation_id\": null, \"payload\": {\"summary\": \"caf\\u00e9 \\u6771\\u4eac \\ud83d\\ude00 \\u2028\\u2029\\u007f</script>&\", \"detail\": null, \"refs\": [\"wi:1\"], \"source\": \"vectors\", \"metadata\": {\"n\": 1, \"a\": {\"y\": 2, \"x\": 1}}}, \"payload_sha256\": \"91ca2141f223bbba14a0757c356244e1e7f651b0a776f8df85d94cebbdd92799\"}",
+   "raw_line_sha256": "e3936e3fd2215be864cfbe034f47a07e752a71b6ca43876db1806da0b85c923c",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"caf\u00e9 \u6771\u4eac \ud83d\ude00 \u2028\u2029\u007f</script>&\"}",
+   "payload_sha256": "91ca2141f223bbba14a0757c356244e1e7f651b0a776f8df85d94cebbdd92799",
+   "record_sha256": "0fdb9bdf7591c8ebe6a5b3444c3be7d54fc33381d4630c529a79260ae79868c9",
+   "same_record_as": "unicode-raw"
+  },
+  {
+   "name": "unicode-decomposed",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"cafe\u0301 \u6771\u4eac \ud83d\ude00 \u2028\u2029\u007f</script>&\"},\"payload_sha256\":\"c425a6154dd875552966ae491a2a9dcd7acfd27aed18ef632e7a61f919753b32\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"cafe\u0301 \u6771\u4eac \ud83d\ude00 \u2028\u2029\u007f</script>&\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "01fb8bd596a9b604aaae8eabe83084ba4d7da297f65d2b3f62e4ea241cc84257",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"cafe\u0301 \u6771\u4eac \ud83d\ude00 \u2028\u2029\u007f</script>&\"}",
+   "payload_sha256": "c425a6154dd875552966ae491a2a9dcd7acfd27aed18ef632e7a61f919753b32",
+   "record_sha256": "41b6d56097d71263ec65b88f068e9abb3487fefb4548c80c4ad46d97c81b9361",
+   "differs_from": "unicode-raw"
+  },
+  {
+   "name": "control-escapes",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"q\\\"b\\\\s/\\b\\f\\n\\r\\t\\u0000\\u0001\\u001f\"},\"payload_sha256\":\"9d8dca9d0ebb71544d096964eaff75c73c0e4988bad374158748b2dcf44aa4cf\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"q\\\"b\\\\s/\\b\\f\\n\\r\\t\\u0000\\u0001\\u001f\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "6e3a7ff328a893d05363b1943a34b2e6320fc570c91de5fa9201e784450d2673",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"q\\\"b\\\\s/\\b\\f\\n\\r\\t\\u0000\\u0001\\u001f\"}",
+   "payload_sha256": "9d8dca9d0ebb71544d096964eaff75c73c0e4988bad374158748b2dcf44aa4cf",
+   "record_sha256": "a64d13fef22eafba1ac2f79d51c4151492ba2b013177558a0c07aae375602fa9"
+  },
+  {
+   "name": "key-order-is-code-point-not-utf16",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"\":5,\"Z\":4,\"z\":3,\"\ufb01\":1,\"\ud83d\ude00\":2},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"\":5,\"Z\":4,\"z\":3,\"\ufb01\":1,\"\ud83d\ude00\":2},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"6653fcf026d9d06ba57b4507d24a6996005c65bc8d4bfc0042d2a7405b35249b\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "raw_line_sha256": "5ce33b626df7984232a4d3f5c4421891001ef5d7588b767547c0eeb0562f9a2f",
+   "canonical_payload": "{\"detail\":null,\"metadata\":{\"\":5,\"Z\":4,\"z\":3,\"\ufb01\":1,\"\ud83d\ude00\":2},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"}",
+   "payload_sha256": "6653fcf026d9d06ba57b4507d24a6996005c65bc8d4bfc0042d2a7405b35249b",
+   "record_sha256": "6a8f679ba76d54f287df2326f843f1a39046a7d2d4bb1b4f34f2fde8b9a80fda"
+  }
+ ],
+ "refused": [
+  {
+   "name": "payload-value-altered-under-old-digest",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":2},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":2},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "payload digest"
+  },
+  {
+   "name": "payload-type-altered-true-for-one",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":true},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "payload differs from event fields"
+  },
+  {
+   "name": "payload-type-altered-float-for-one",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1.0},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "payload differs from event fields"
+  },
+  {
+   "name": "event-field-altered-beside-payload",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"other\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "payload differs from event fields"
+  },
+  {
+   "name": "digest-uppercase",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2E601D844C5DEA19D40CF2AE20E24EA17B5307266F690EC3C250860176840D69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "payload digest"
+  },
+  {
+   "name": "schema-version-2",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":2,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "unsupported schema version"
+  },
+  {
+   "name": "schema-version-true",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":true,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "unsupported schema version"
+  },
+  {
+   "name": "schema-version-float",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1.0,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "unsupported schema version"
+  },
+  {
+   "name": "record-class-outside-vocabulary",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"verdict\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "unsupported record class"
+  },
+  {
+   "name": "envelope-field-missing",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "incomplete envelope"
+  },
+  {
+   "name": "duplicate-key",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\",\"actor\":\"vector:other\"}",
+   "reason": "duplicate key"
+  },
+  {
+   "name": "duplicate-nested-key",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "duplicate key"
+  },
+  {
+   "name": "not-a-number",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":NaN},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":NaN},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "not a JSON value"
+  },
+  {
+   "name": "float-overflow",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1e400},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1e400},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "non-finite number"
+  },
+  {
+   "name": "lone-surrogate",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"\\ud800\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"\\ud800\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"}",
+   "reason": "lone surrogate"
+  },
+  {
+   "name": "trailing-content",
+   "line": "{\"actor\":\"vector:fixture\",\"basis_revision\":null,\"causation_id\":null,\"correlation_id\":null,\"created_at\":\"2026-07-21T12:00:01Z\",\"detail\":null,\"event_id\":\"ad:00000000000000000000000001\",\"event_type\":\"vector\",\"id\":\"ad:00000000000000000000000001\",\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"occurred_at\":\"2026-07-21T12:00:00Z\",\"origin_seq\":1,\"origin_stream_id\":\"40b89732-b2c7-4f60-98c2-199a960c2a20\",\"payload\":{\"detail\":null,\"metadata\":{\"a\":{\"x\":1,\"y\":2},\"n\":1},\"refs\":[\"wi:1\"],\"source\":\"vectors\",\"summary\":\"golden vector\"},\"payload_sha256\":\"2e601d844c5dea19d40cf2ae20e24ea17b5307266f690ec3c250860176840d69\",\"record_class\":\"observation\",\"refs\":[\"wi:1\"],\"runtime_session_id\":null,\"schema_version\":1,\"source\":\"vectors\",\"summary\":\"golden vector\",\"ts\":\"2026-07-21T12:00:00Z\",\"type\":\"vector\"} {}",
+   "reason": "trailing content"
+  }
+ ]
+}

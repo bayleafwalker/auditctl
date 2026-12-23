@@ -270,3 +270,18 @@ def test_preflight_refuses_fifo_manifest_and_source_without_blocking(tmp_path: P
     manifest_path.write_bytes(manifest_raw)
     with pytest.raises(SourcePreflightError, match="safe regular file"):
         preflight(manifest_path, hashlib.sha256(manifest_raw).hexdigest())
+
+
+def test_missing_source_yields_a_refusal_and_no_report(tmp_path: Path) -> None:
+    first = _enveloped("ad:00000000000000000000000001", 1)
+    second = _enveloped("ad:00000000000000000000000002", 2)
+    manifest, digest = _write_manifest(tmp_path, [("a", [first]), ("b", [second])])
+    assert preflight(manifest, digest)["line_count"] == 2
+    (tmp_path / "private-fixture-1.ndjson").unlink()
+    for command in ("source-preflight", "source-diagnostics"):
+        result = CliRunner().invoke(
+            cli, [command, "--manifest", str(manifest), "--manifest-sha256", digest]
+        )
+        assert result.exit_code != 0
+        assert "unavailable" in result.output
+        assert "qualification" not in result.output
