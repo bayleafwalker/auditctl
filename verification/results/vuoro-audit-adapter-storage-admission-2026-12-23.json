@@ -3,9 +3,9 @@
   "context_id": "auditctl.vuoro-audit-adapter",
   "contract_ref": {
     "doc_id": "auditctl-central-observation-ingest",
-    "revision": "sha256:945eeb290bc1dc50258f1c4eea584296259c6f0784bc56ff52fe1c4304f3f295"
+    "revision": "sha256:d041eb9f7c0613ad1e00b76f44b097de571dc8c517ee2b5353c50e90ca3a284b"
   },
-  "implementation_sha": "sha256:vuoro-audit-adapter-v1:31d1dd3a61ebf25f207e0c3e5112f1bc271870026cd0045a584d2dc1292cc4c4",
+  "implementation_sha": "sha256:vuoro-audit-adapter-v1:8dfddd0cdc6010696e3518ff98d17f419e7c1afcb0e6942f6aa3fdb8d1b5a051",
   "depth": 2,
   "environment": {
     "backend": "disposable-local-postgresql with temporary NDJSON and SQLite",
@@ -19,7 +19,7 @@
   "execution": {
     "seed": null,
     "suite": "nix shell nixpkgs#postgresql --command uv run --frozen pytest -q (AUDITCTL_TEST_ATTRIBUTION_QUERY set)",
-    "passed": 533,
+    "passed": 563,
     "failed": 0,
     "skipped": 1,
     "skip_reason": "release wheel is built by the release workflow"

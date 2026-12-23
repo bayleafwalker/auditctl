@@ -5,7 +5,7 @@
     "doc_id": "auditctl-vuoro-served-audit-alignment",
     "revision": "git:0751c6a77cacc5a2dd016705a5d2e9756a3216f2"
   },
-  "implementation_sha": "sha256:central-implementation-v1:ada72728df621f4e0e8b4c774f7c50e90bc2deacb24c5d5e3ae05c2c12f2f6bf",
+  "implementation_sha": "sha256:central-implementation-v1:6c9c53b373b1a40b1061c3bd279737460b131abea7d6610867b61acfb81070a8",
   "depth": 2,
   "environment": {
     "backend": "disposable-local-postgresql",
@@ -19,7 +19,7 @@
   "execution": {
     "seed": null,
     "suite": "nix shell nixpkgs#postgresql --command uv run --frozen pytest -q (AUDITCTL_TEST_ATTRIBUTION_QUERY set)",
-    "passed": 533,
+    "passed": 563,
     "failed": 0,
     "skipped": 1,
     "skip_reason": "release wheel is built by the release workflow"
@@ -44,6 +44,13 @@
       "result": "example-tested",
       "evidence": [
         "test_record_larger_than_a_shard_line_is_refused_without_residue"
+      ]
+    },
+    {
+      "property": "a record with an old timestamp or event id spelling is refused centrally without residue, and one admitted by an earlier release keeps its receipt",
+      "result": "example-tested",
+      "evidence": [
+        "test_old_spellings_are_refused_centrally_but_keep_their_receipt"
       ]
     }
   ],
