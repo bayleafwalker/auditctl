@@ -275,9 +275,10 @@ def test_replace_works_beside_a_reader_and_refuses_beside_a_stuck_writer(ledger)
     assert not list(path.parent.glob("*.partial-*"))
 
 
-def test_a_symlinked_ledger_is_followed(ledger, tmp_path: Path) -> None:
+def test_a_symlinked_ledger_is_followed(ledger, repo_root: Path) -> None:
     link, shards = ledger
-    real = tmp_path / "elsewhere" / "real.db"
+    # Inside the repository, because the ledger path also names the repository.
+    real = repo_root / "elsewhere" / "real.db"
     real.parent.mkdir()
     link.rename(real)
     link.symlink_to(real)
