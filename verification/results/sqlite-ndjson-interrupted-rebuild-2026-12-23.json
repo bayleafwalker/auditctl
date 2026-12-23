@@ -1,0 +1,62 @@
+{
+  "schema_version": "verification-result/v1",
+  "context_id": "auditctl.event.sqlite-ndjson-convergence",
+  "contract_ref": {
+    "doc_id": "auditctl.audit-write-and-rebuild",
+    "revision": "git:189f7582d3393336a01875f4bade6609bb97ec87"
+  },
+  "implementation_sha": "git:39524c7d12d652cb6890e109eda51cd27be53fe6",
+  "depth": 2,
+  "environment": {
+    "backend": "temporary-local-sqlite-and-filesystem-ndjson",
+    "isolation": "fresh temporary repository per case; the CLI runs in a separate process killed by SIGKILL",
+    "tool_versions": {
+      "python": "3.12.14",
+      "pytest": "9.1.1"
+    }
+  },
+  "execution": {
+    "seed": null,
+    "suite": "nix shell nixpkgs#postgresql --command uv run --frozen pytest -q (AUDITCTL_TEST_ATTRIBUTION_QUERY set)",
+    "passed": 509,
+    "failed": 0,
+    "skipped": 1,
+    "skip_reason": "release wheel is built by the release workflow",
+    "faults_exercised": [
+      "kill-during-import-transaction",
+      "kill-after-import-commit",
+      "kill-before-and-after-backup-link",
+      "kill-before-and-after-ledger-swap",
+      "killed-writer-leaving-wal",
+      "concurrent-open-connection",
+      "missing-first-or-middle-shard"
+    ]
+  },
+  "claims": [
+    {
+      "property": "rebuild and rebuild --replace killed at each exercised step leave a whole ledger, leave shards unchanged and converge on retry",
+      "result": "example-tested",
+      "evidence": [
+        "tests/test_interrupted_rebuild.py"
+      ]
+    },
+    {
+      "property": "committed rows left in a killed writer's write-ahead log are reported as index-only and kept in the backup",
+      "result": "example-tested",
+      "evidence": [
+        "test_rows_left_in_a_killed_writers_wal_count_as_index_only",
+        "test_backup_keeps_wal_rows_whose_loss_was_accepted"
+      ]
+    }
+  ],
+  "counterexamples": [
+    {
+      "summary": "Before this change rebuild --replace ignored rows held only in the write-ahead log, reported success, and dropped them from both the new ledger and the backup.",
+      "trace_ref": "tests/test_interrupted_rebuild.py:test_rows_left_in_a_killed_writers_wal_count_as_index_only"
+    }
+  ],
+  "notes": [
+    "Commissioned by agentops#2485 (AU-K01) and auditctl#2740 (EC-07). Disposable PostgreSQL and temporary repositories only; no deployment, live import or cutover. No earlier packet was edited.",
+    "Power loss and filesystems other than the local one were not exercised."
+  ]
+}
