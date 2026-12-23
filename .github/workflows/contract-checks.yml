@@ -20,6 +20,7 @@ jobs:
           python-version: "3.12"
       - run: uv sync --frozen --extra dev
       - name: Full suite with PostgreSQL
+        shell: bash  # adds pipefail, so tee cannot hide a failing suite
         env:
           AUDITCTL_TEST_ATTRIBUTION_QUERY: ${{ github.workspace }}/agentops-query/scripts/query_audit_attribution.py
         run: |
