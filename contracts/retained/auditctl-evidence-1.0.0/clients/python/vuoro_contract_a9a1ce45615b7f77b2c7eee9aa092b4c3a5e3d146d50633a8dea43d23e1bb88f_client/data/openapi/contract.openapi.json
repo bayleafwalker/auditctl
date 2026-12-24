@@ -1,0 +1,1618 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Audit evidence",
+    "version": "0.0.0"
+  },
+  "tags": [],
+  "paths": {
+    "/audit.observation.list": {
+      "post": {
+        "operationId": "listObservations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRead"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObservationQuery"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit.observation.submit": {
+      "post": {
+        "operationId": "submitObservation",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyRequired"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitConflict"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidObservation"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit.receipt.lookup": {
+      "post": {
+        "operationId": "lookupReceipt",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidReceiptQuery"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptQuery"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit.schema.compatibility": {
+      "post": {
+        "operationId": "schemaCompatibility",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Compatibility"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompatibilityQuery"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit.stream.status": {
+      "post": {
+        "operationId": "streamStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidStreamQuery"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamQuery"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ArtifactReference": {
+        "type": "object",
+        "required": [
+          "artifact",
+          "byte_count",
+          "media_type",
+          "expires_at"
+        ],
+        "properties": {
+          "artifact": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Identity.ArtifactRef"
+          },
+          "byte_count": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "media_type": {
+            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Text"
+              }
+            ],
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Vuoro.Contracts.Values.UtcTimestamp"
+              }
+            ],
+            "nullable": true,
+            "description": "The reference is refused from this instant on. null means it does not expire."
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        },
+        "description": "Names an artifact by content address and size. It never carries the content."
+      },
+      "CentralObservation": {
+        "type": "object",
+        "required": [
+          "ingest_offset",
+          "origin_stream_id",
+          "origin_seq",
+          "event_id",
+          "schema_version",
+          "record_class",
+          "event_type",
+          "actor",
+          "runtime_session_id",
+          "occurred_at",
+          "basis_revision",
+          "correlation_id",
+          "causation_id",
+          "payload",
+          "payload_sha256",
+          "record_sha256",
+          "producer_created_at",
+          "ingested_at",
+          "receipt_id"
+        ],
+        "properties": {
+          "ingest_offset": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "origin_stream_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "origin_seq": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "event_id": {
+            "$ref": "#/components/schemas/RecordedEventId"
+          },
+          "schema_version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "record_class": {
+            "$ref": "#/components/schemas/RecordClass"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "runtime_session_id": {
+            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Text"
+              }
+            ],
+            "nullable": true
+          },
+          "occurred_at": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "basis_revision": {
+            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Text"
+              }
+            ],
+            "nullable": true
+          },
+          "correlation_id": {
+            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Text"
+              }
+            ],
+            "nullable": true
+          },
+          "causation_id": {
+            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Text"
+              }
+            ],
+            "nullable": true
+          },
+          "payload": {
+            "$ref": "#/components/schemas/Payload"
+          },
+          "payload_sha256": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Values.Sha256Hex"
+          },
+          "record_sha256": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Values.Sha256Hex"
+          },
+          "producer_created_at": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "ingested_at": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "receipt_id": {
+            "$ref": "#/components/schemas/Uuid"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        },
+        "description": "An admitted record. Its times are instants; the authored spelling is in the producer's line."
+      },
+      "Compatibility": {
+        "type": "object",
+        "required": [
+          "schema",
+          "domain_api_version",
+          "installed_schema_version",
+          "minimum_schema_version",
+          "maximum_schema_version",
+          "current_role",
+          "expected_role_kind",
+          "configured_role",
+          "compatible",
+          "reasons"
+        ],
+        "properties": {
+          "schema": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "domain_api_version": {
+            "type": "string",
+            "enum": [
+              "audit/v1"
+            ]
+          },
+          "installed_schema_version": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "minimum_schema_version": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "maximum_schema_version": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "current_role": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "expected_role_kind": {
+            "type": "string",
+            "enum": [
+              "runtime"
+            ]
+          },
+          "configured_role": {
+            "type": "string",
+            "nullable": true
+          },
+          "compatible": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "CompatibilityQuery": {
+        "type": "object",
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "Count": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0
+      },
+      "EvidenceExport": {
+        "type": "object",
+        "required": [
+          "schema_version",
+          "scope",
+          "shards",
+          "artifacts",
+          "unresolved_artifacts",
+          "stream_gaps",
+          "missing_observations"
+        ],
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "enum": [
+              "auditctl-evidence-export/v1"
+            ]
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Identity.Scope"
+          },
+          "shards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedShard"
+            }
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtifactReference"
+            }
+          },
+          "unresolved_artifacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vuoro.Contracts.Identity.ArtifactId"
+            },
+            "description": "Cited by a record, not in this set. Unknown here, not absent everywhere."
+          },
+          "stream_gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StreamGap"
+            }
+          },
+          "missing_observations": {
+            "type": "string",
+            "enum": [
+              "unknown"
+            ]
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        },
+        "description": "The manifest of a directory that holds original shard bytes and the artifacts they cite."
+      },
+      "ExportedShard": {
+        "type": "object",
+        "required": [
+          "name",
+          "byte_count",
+          "line_count",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^events-[0-9]{4}-[0-9]{2}-[0-9]{2}[.]ndjson(?![\\s\\S])"
+          },
+          "byte_count": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "line_count": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "sha256": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Values.Sha256Hex"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "InvalidObservation": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "audit-observation-invalid"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "InvalidRead": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "audit-read-invalid"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "InvalidReceiptQuery": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "audit-receipt-lookup-invalid"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "InvalidStreamQuery": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "audit-stream-status-invalid"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "JsonObject": {
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "KeyRequired": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "audit-idempotency-key-required"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "Knowledge": {
+        "type": "string",
+        "enum": [
+          "received",
+          "unknown"
+        ],
+        "description": "`unknown`: this ledger has not received it. It does not say that nothing happened."
+      },
+      "NewTimestamp": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z(?![\\s\\S])",
+        "description": "The form that every new event uses. The calendar is an owner rule."
+      },
+      "ObservationPage": {
+        "type": "object",
+        "required": [
+          "observations",
+          "watermark",
+          "missing_observations"
+        ],
+        "properties": {
+          "observations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CentralObservation"
+            },
+            "maxItems": 100
+          },
+          "watermark": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Count"
+              }
+            ],
+            "description": "Pass as `after_offset` for the next page."
+          },
+          "missing_observations": {
+            "type": "string",
+            "enum": [
+              "unknown"
+            ],
+            "description": "A page holds what was received. An empty page is not proof that nothing happened."
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "ObservationQuery": {
+        "type": "object",
+        "properties": {
+          "after_offset": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Count"
+              }
+            ],
+            "description": "Absent means 0, the start of the ledger."
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Absent means 50."
+          },
+          "event_type": {
+            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Text"
+              }
+            ],
+            "nullable": true
+          },
+          "origin_stream_id": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "Payload": {
+        "type": "object",
+        "required": [
+          "summary",
+          "detail",
+          "refs",
+          "source",
+          "metadata"
+        ],
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/JsonObject"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "Position": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1,
+        "description": "Position in one producer stream, or in the central ledger."
+      },
+      "PublishedEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "ts",
+          "type",
+          "actor",
+          "summary",
+          "refs",
+          "source",
+          "metadata",
+          "created_at",
+          "event_id",
+          "schema_version",
+          "record_class",
+          "origin_stream_id",
+          "origin_seq",
+          "event_type",
+          "runtime_session_id",
+          "occurred_at",
+          "basis_revision",
+          "correlation_id",
+          "causation_id",
+          "payload",
+          "payload_sha256"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Identity.AuditctlEventId"
+          },
+          "ts": {
+            "$ref": "#/components/schemas/NewTimestamp"
+          },
+          "type": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/JsonObject"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/NewTimestamp"
+          },
+          "resolved_context": {
+            "$ref": "#/components/schemas/ResolvedContext"
+          },
+          "event_id": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Identity.AuditctlEventId"
+          },
+          "schema_version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "record_class": {
+            "$ref": "#/components/schemas/RecordClass"
+          },
+          "origin_stream_id": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Text"
+              }
+            ],
+            "description": "A UUID. Old records may use another spelling of it."
+          },
+          "origin_seq": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "runtime_session_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurred_at": {
+            "$ref": "#/components/schemas/NewTimestamp"
+          },
+          "basis_revision": {
+            "type": "string",
+            "nullable": true
+          },
+          "correlation_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "causation_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "payload": {
+            "$ref": "#/components/schemas/Payload"
+          },
+          "payload_sha256": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Values.Sha256Hex"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        },
+        "description": "The line that `auditctl add` writes."
+      },
+      "Receipt": {
+        "type": "object",
+        "required": [
+          "receipt_id",
+          "ingest_offset",
+          "origin_stream_id",
+          "origin_seq",
+          "event_id",
+          "record_sha256",
+          "first_received_at",
+          "last_seen_at",
+          "duplicate_count",
+          "duplicate"
+        ],
+        "properties": {
+          "receipt_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "ingest_offset": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "origin_stream_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "origin_seq": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "event_id": {
+            "$ref": "#/components/schemas/RecordedEventId"
+          },
+          "record_sha256": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Values.Sha256Hex"
+          },
+          "first_received_at": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "last_seen_at": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "duplicate_count": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "duplicate": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "ReceiptQuery": {
+        "type": "object",
+        "properties": {
+          "receipt_id": {
+            "type": "string"
+          },
+          "event_id": {
+            "$ref": "#/components/schemas/RecordedEventId"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        },
+        "description": "Exactly one of the two; the owner refuses anything else. The generator has no union bodies."
+      },
+      "ReceiptResult": {
+        "type": "object",
+        "required": [
+          "receipt",
+          "state"
+        ],
+        "properties": {
+          "receipt": {
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Receipt"
+              }
+            ],
+            "nullable": true
+          },
+          "state": {
+            "$ref": "#/components/schemas/Knowledge"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "RecordClass": {
+        "type": "string",
+        "enum": [
+          "observation",
+          "decision"
+        ],
+        "description": "What was observed, or what someone concluded. Neither changes work or grants an effect."
+      },
+      "RecordedEventId": {
+        "type": "string",
+        "pattern": "^ad:[0-9A-HJKMNP-TV-Z]{26}\\n?(?![\\s\\S])",
+        "description": "Releases up to 0.2.0 also admitted one trailing newline."
+      },
+      "RecordedEventV0": {
+        "type": "object",
+        "required": [
+          "id",
+          "ts",
+          "type",
+          "actor",
+          "summary",
+          "refs",
+          "source",
+          "metadata",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/RecordedEventId"
+          },
+          "ts": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "type": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/JsonObject"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "resolved_context": {
+            "$ref": "#/components/schemas/ResolvedContext"
+          }
+        },
+        "additionalProperties": {},
+        "description": "A line from before the envelope. It has no version, position, class or digest."
+      },
+      "RecordedEventV1": {
+        "type": "object",
+        "required": [
+          "id",
+          "ts",
+          "type",
+          "actor",
+          "summary",
+          "refs",
+          "source",
+          "metadata",
+          "created_at",
+          "event_id",
+          "schema_version",
+          "record_class",
+          "origin_stream_id",
+          "origin_seq",
+          "event_type",
+          "runtime_session_id",
+          "occurred_at",
+          "basis_revision",
+          "correlation_id",
+          "causation_id",
+          "payload",
+          "payload_sha256"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/RecordedEventId"
+          },
+          "ts": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "type": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/JsonObject"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "resolved_context": {
+            "$ref": "#/components/schemas/ResolvedContext"
+          },
+          "event_id": {
+            "$ref": "#/components/schemas/RecordedEventId"
+          },
+          "schema_version": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [
+                  1
+                ]
+              },
+              {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            ]
+          },
+          "record_class": {
+            "$ref": "#/components/schemas/RecordClass"
+          },
+          "origin_stream_id": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Text"
+              }
+            ],
+            "description": "A UUID. Old records may use another spelling of it."
+          },
+          "origin_seq": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "runtime_session_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurred_at": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "basis_revision": {
+            "type": "string",
+            "nullable": true
+          },
+          "correlation_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "causation_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "payload": {
+            "$ref": "#/components/schemas/Payload"
+          },
+          "payload_sha256": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Values.Sha256Hex"
+          }
+        },
+        "additionalProperties": {},
+        "description": "Any line with an envelope that a release admitted. Up to 0.2.0 that included `schema_version: true`. Unknown fields are kept."
+      },
+      "RecordedTimestamp": {
+        "type": "string",
+        "pattern": "Z(?![\\s\\S])",
+        "description": "Any spelling a release admitted. The owner parses it; a digest covers it as written."
+      },
+      "ResolvedContext": {
+        "type": "object",
+        "required": [
+          "repo_id",
+          "repo_root",
+          "artifacts_root",
+          "published_from",
+          "resolution_source"
+        ],
+        "properties": {
+          "repo_id": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "repo_root": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "artifacts_root": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "published_from": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "resolution_source": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "stream_class": {
+            "type": "string",
+            "enum": [
+              "live",
+              "fixture"
+            ],
+            "description": "Absent means live."
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        },
+        "description": "How the writer resolved its ledger. Local provenance: no payload or record digest covers it."
+      },
+      "StreamGap": {
+        "type": "object",
+        "required": [
+          "origin_stream_id",
+          "after",
+          "before"
+        ],
+        "properties": {
+          "origin_stream_id": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "after": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "before": {
+            "$ref": "#/components/schemas/Position"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "StreamQuery": {
+        "type": "object",
+        "required": [
+          "origin_stream_id"
+        ],
+        "properties": {
+          "origin_stream_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "StreamStatus": {
+        "type": "object",
+        "required": [
+          "origin_stream_id",
+          "highest_contiguous_seq",
+          "next_expected_seq",
+          "state",
+          "missing_observations"
+        ],
+        "properties": {
+          "origin_stream_id": {
+            "type": "string"
+          },
+          "highest_contiguous_seq": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Count"
+              }
+            ],
+            "description": "0 with state `unknown` means nothing was received, not that the stream is empty."
+          },
+          "next_expected_seq": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "state": {
+            "$ref": "#/components/schemas/Knowledge"
+          },
+          "missing_observations": {
+            "type": "string",
+            "enum": [
+              "unknown"
+            ],
+            "description": "Whether the producer recorded more than was received."
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "SubmitConflict": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "audit-origin-sequence-gap",
+              "audit-observation-conflict"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "SubmitRequest": {
+        "type": "object",
+        "required": [
+          "observation"
+        ],
+        "properties": {
+          "observation": {
+            "$ref": "#/components/schemas/SubmittedEvent"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "SubmitResult": {
+        "type": "object",
+        "required": [
+          "receipt"
+        ],
+        "properties": {
+          "receipt": {
+            "$ref": "#/components/schemas/Receipt"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "SubmittedEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "ts",
+          "type",
+          "actor",
+          "summary",
+          "refs",
+          "source",
+          "metadata",
+          "created_at",
+          "event_id",
+          "schema_version",
+          "record_class",
+          "origin_stream_id",
+          "origin_seq",
+          "event_type",
+          "runtime_session_id",
+          "occurred_at",
+          "basis_revision",
+          "correlation_id",
+          "causation_id",
+          "payload",
+          "payload_sha256"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/RecordedEventId"
+          },
+          "ts": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "type": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/JsonObject"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "resolved_context": {
+            "$ref": "#/components/schemas/ResolvedContext"
+          },
+          "event_id": {
+            "$ref": "#/components/schemas/RecordedEventId"
+          },
+          "schema_version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "record_class": {
+            "$ref": "#/components/schemas/RecordClass"
+          },
+          "origin_stream_id": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Text"
+              }
+            ],
+            "description": "A UUID. Old records may use another spelling of it."
+          },
+          "origin_seq": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "runtime_session_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurred_at": {
+            "$ref": "#/components/schemas/RecordedTimestamp"
+          },
+          "basis_revision": {
+            "type": "string",
+            "nullable": true
+          },
+          "correlation_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "causation_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "payload": {
+            "$ref": "#/components/schemas/Payload"
+          },
+          "payload_sha256": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Values.Sha256Hex"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        },
+        "description": "A published line, sent for central ingest. Old spellings pass here so that a retry gets its receipt."
+      },
+      "Text": {
+        "type": "string",
+        "minLength": 1
+      },
+      "Unavailable": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "audit-schema-incompatible",
+              "audit-database-unavailable"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        },
+        "description": "Try again later or repair the deployment. A submission may have been stored: send the same record again."
+      },
+      "Uuid": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])"
+      },
+      "Vuoro.Contracts.Identity.ArtifactId": {
+        "type": "string",
+        "pattern": "^artifact:sha256:[0-9a-f]{64}(?![\\s\\S])",
+        "description": "Content address of an immutable artifact."
+      },
+      "Vuoro.Contracts.Identity.ArtifactRef": {
+        "type": "object",
+        "required": [
+          "kind",
+          "scope",
+          "artifact_id"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artifact"
+            ]
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Identity.Scope"
+          },
+          "artifact_id": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Identity.ArtifactId"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        }
+      },
+      "Vuoro.Contracts.Identity.AuditctlEventId": {
+        "type": "string",
+        "pattern": "^ad:[0-9A-HJKMNP-TV-Z]{26}(?![\\s\\S])",
+        "description": "Auditctl event."
+      },
+      "Vuoro.Contracts.Identity.RepositoryAuthorityId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])",
+        "description": "Permanent repository identity issued by the deployment operator."
+      },
+      "Vuoro.Contracts.Identity.Scope": {
+        "type": "object",
+        "required": [
+          "workspace_id",
+          "authority_repo_uuid"
+        ],
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Vuoro.Contracts.Identity.WorkspaceId"
+              }
+            ],
+            "nullable": true
+          },
+          "authority_repo_uuid": {
+            "$ref": "#/components/schemas/Vuoro.Contracts.Identity.RepositoryAuthorityId"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        },
+        "description": "workspace_id is null only where the deployment has no workspaces. Names route; they are not identity."
+      },
+      "Vuoro.Contracts.Identity.WorkspaceId": {
+        "type": "string",
+        "pattern": "^[0-9A-HJKMNP-TV-Z]{26}(?![\\s\\S])",
+        "description": "Issued by Vuoro Cloud; checked by the service's gateway identity."
+      },
+      "Vuoro.Contracts.Values.Sha256Hex": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}(?![\\s\\S])",
+        "description": "Lowercase hexadecimal SHA-256 without a prefix."
+      },
+      "Vuoro.Contracts.Values.UtcTimestamp": {
+        "type": "string",
+        "maxLength": 40,
+        "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:[.][0-9]{1,9})?Z(?![\\s\\S])",
+        "description": "RFC 3339 instant in UTC. An offset other than Z is refused, not converted."
+      }
+    }
+  }
+}

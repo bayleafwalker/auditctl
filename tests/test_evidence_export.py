@@ -152,6 +152,55 @@ def test_an_export_rebuilds_the_same_ledger_elsewhere(tmp_path: Path, monkeypatc
     assert [event["metadata"] for event in events if event["id"] == _event(2)["id"]] == [{"results": [CITED]}]
 
 
+def _outcomes_by_cohort(events) -> dict:
+    """Outcomes for each harness baseline, as a reader of the ledger would count them."""
+    cohorts: dict = {}
+    for event in events:
+        if event["type"] == "session.start":
+            attempt = event["metadata"]
+            outcomes = [other["metadata"]["outcome"] for other in events
+                        if other["type"] == "session.exit" and other["metadata"]["session_id"] == attempt["session_id"]]
+            cohort = cohorts.setdefault(attempt["baseline_hash"], {"attempts": 0, "accepted": 0, "unknown": 0})
+            cohort["attempts"] += 1
+            cohort["accepted"] += outcomes == ["accepted"]
+            cohort["unknown"] += not outcomes
+    return cohorts
+
+
+def test_accepted_outcomes_of_comparable_attempts_are_reconstructed(tmp_path: Path, monkeypatch) -> None:
+    source, target = tmp_path / "from", tmp_path / "to"
+    attempts = [("b1", "accepted"), ("b1", "rejected"), ("b1", None), ("b2", "accepted"), ("b2", None)]
+
+    def run(place: Path, *arguments: str) -> str:
+        monkeypatch.setenv("AUDITCTL_DB", str(place / ".auditctl/auditctl.db"))
+        monkeypatch.setenv("AUDITCTL_ARTIFACTS_ROOT", str(place))
+        done = CliRunner().invoke(cli, list(arguments))
+        assert done.exit_code == 0, done.output
+        return done.output
+
+    for place in (source, target):
+        place.mkdir()
+    for number, (baseline, outcome) in enumerate(attempts):
+        facts = [("session.start", {"baseline_hash": baseline})]
+        if outcome is not None:
+            facts.append(("session.exit", {"outcome": outcome}))
+        for kind, metadata in facts:
+            run(source, "add", "--type", kind, "--actor", "a", "--summary", "s",
+                "--metadata", json.dumps({"session_id": str(number), **metadata}))
+    original = json.loads(run(source, "list", "--json"))
+    shards = sorted(source.rglob("*.ndjson"))
+    stream = json.loads(shards[0].read_bytes().splitlines()[0])["origin_stream_id"]
+    digest = write_export(tmp_path / "set", shards=shards, artifacts=[], streams={stream}, scope=SCOPE, now=NOW)
+    assert verify_export(tmp_path / "set", digest, scope=SCOPE, now=NOW)["missing_observations"] == "unknown"
+
+    run(target, "rebuild", "--from-ndjson", str(tmp_path / "set/shards"))
+    rebuilt = json.loads(run(target, "list", "--json"))
+    assert _outcomes_by_cohort(rebuilt) == _outcomes_by_cohort(original) == {
+        "b1": {"attempts": 3, "accepted": 1, "unknown": 1},
+        "b2": {"attempts": 2, "accepted": 1, "unknown": 1},
+    }
+
+
 def test_the_manifest_holds_no_content_and_no_path(tmp_path: Path) -> None:
     folder, _ = _export(tmp_path, [_event(1, summary=SECRET, cites=[CITED])])
     manifest = (folder / "manifest.json").read_text()
