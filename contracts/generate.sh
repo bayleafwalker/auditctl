@@ -5,7 +5,7 @@
 # its own contracts-production-toolchain workflow does.
 set -euo pipefail
 
-toolchain=c13b3654fd1834fd5021cccfdb80d185a8f09648
+toolchain=b4fab4b50cb17e88814631372910d645d5b43871
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 vuoro="$(cd "$1" && pwd)"
 if [ "$(git -C "$vuoro" rev-parse HEAD)" != "$toolchain" ]; then

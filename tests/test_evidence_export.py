@@ -142,7 +142,7 @@ def test_an_export_rebuilds_the_same_ledger_elsewhere(tmp_path: Path, monkeypatc
     assert manifest["unresolved_artifacts"] == manifest["stream_gaps"] == []
     assert manifest["missing_observations"] == "unknown"
 
-    monkeypatch.setenv("AUDITCTL_DB", str(tmp_path / "new.db"))
+    monkeypatch.setenv("AUDITCTL_DB", str(tmp_path / ".auditctl/auditctl.db"))
     monkeypatch.setenv("AUDITCTL_ARTIFACTS_ROOT", str(tmp_path))
     rebuilt = CliRunner().invoke(cli, ["rebuild", "--from-ndjson", str(moved / "shards")])
     assert rebuilt.exit_code == 0, rebuilt.output

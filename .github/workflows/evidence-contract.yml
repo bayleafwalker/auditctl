@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: bayleafwalker/vuoro
-          ref: c13b3654fd1834fd5021cccfdb80d185a8f09648
+          ref: b4fab4b50cb17e88814631372910d645d5b43871
           path: vuoro
       - uses: astral-sh/setup-uv@v8.3.2
         with:
