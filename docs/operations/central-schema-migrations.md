@@ -51,8 +51,11 @@ auditctl-central-schema check-compatibility \
 ```
 
 The check is read-only, emits a machine-readable compatibility record, and
-exits 2 when incompatible. A migration-role check can be used by the Job after
-migration, but that identity still fails a runtime-role check. Deployment logs
+exits 2 when incompatible. Both commands exit 1 when they cannot connect
+and name only the kind of error: `ProgrammingError` means that the connection
+string could not be read, `OperationalError` that the server was not reached or
+refused. A migration-role check can be used by the Job after migration, but
+that identity still fails a runtime-role check. Deployment logs
 and Job status provide migration observability; service rollout must be gated
 on both the Job and runtime compatibility result.
 
