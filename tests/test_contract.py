@@ -5,6 +5,7 @@ import copy
 import hashlib
 import json
 import random
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -311,4 +312,17 @@ def test_every_request_the_released_catalog_accepts_is_still_accepted() -> None:
     assert refused_later <= {
         "observation.ts: pattern", "observation.created_at: pattern", "observation.occurred_at: pattern",
         "observation.payload_sha256: pattern",
+    }
+
+
+def test_the_package_ships_the_schemas_and_not_the_generated_clients() -> None:
+    settings = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["setuptools"]
+    # The clients need packages that auditctl does not install.
+    assert settings["packages"]["find"]["exclude"] == ["auditctl.evidence_contract*"]
+    shipped = {
+        path.relative_to(BUNDLE).as_posix()
+        for pattern in settings["package-data"]["auditctl"] for path in (ROOT / "auditctl").glob(pattern)
+    }
+    assert shipped == {
+        "integrity.json", "operation-manifest.json", "openapi/contract.openapi.json", "schema/contract.schema.json",
     }

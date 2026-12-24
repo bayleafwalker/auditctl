@@ -22,7 +22,7 @@ from uuid import uuid4
 import pytest
 from click.testing import CliRunner
 
-from auditctl import central, db
+from auditctl import central, contract, db
 from auditctl.central import (
     IngestConflictError,
     IngestGapError,
@@ -894,3 +894,94 @@ def test_old_spellings_are_refused_centrally_but_keep_their_receipt(
             receipt = ingest_observation(conn, event, schema=schema)
         again = ingest_observation(conn, event, schema=schema)
         assert again.duplicate and again.receipt_id == receipt.receipt_id
+
+
+CANARY = "FAKE-CREDENTIAL-planted-by-a-test"
+CONTEXT_FIELDS = ("repo_id", "repo_root", "artifacts_root", "published_from", "resolution_source")
+KEY = SimpleNamespace(idempotency_key="k")
+
+
+def test_a_decision_and_its_context_pass_the_adapter_without_widening_a_read(
+    postgres_dsn: str,
+) -> None:
+    schema = _schema("audit_adapter_decision")
+    _migrate_current(postgres_dsn, schema)
+    adapter = _adapter(postgres_dsn, schema)
+    stream_id = str(uuid4())
+    events = [
+        {
+            **_event(origin_stream_id=stream_id, origin_seq=seq, number=50 + seq, record_class=kind),
+            "resolved_context": {field: CANARY for field in CONTEXT_FIELDS},
+        }
+        for seq, kind in ((1, "observation"), (2, "decision"))
+    ]
+    receipts = [adapter.submit_observation({"observation": event}, KEY) for event in events]
+    results = {
+        "ReceiptResult": adapter.lookup_receipt({"event_id": events[1]["id"]}, None),
+        "ObservationPage": adapter.read_observations({}, None),
+        "StreamStatus": adapter.stream_status({"origin_stream_id": stream_id}, None),
+        "Compatibility": adapter.schema_compatibility({}, None),
+    }
+    for receipt in receipts:
+        contract.check("SubmitResult", receipt)
+    for name, result in results.items():
+        contract.check(name, result)
+    page = results["ObservationPage"]["observations"]
+    assert [row["record_class"] for row in page] == ["observation", "decision"]
+    # The context can name paths and sessions. It is accepted and then left behind.
+    assert not any("resolved_context" in row for row in page)
+    assert CANARY not in json.dumps([receipts, results])
+    with _connect(postgres_dsn, RUNTIME_ROLE) as conn, conn.cursor() as cur:
+        cur.execute(f'SELECT to_jsonb(o)::text AS row FROM "{schema}".ingest_observation o')
+        assert CANARY not in "".join(row["row"] for row in cur.fetchall())
+
+
+def test_a_record_of_another_workspace_reaches_no_result_or_error(postgres_dsn: str) -> None:
+    """One schema for each workspace is the boundary; see docs/contracts/evidence-contract.md."""
+    theirs, ours = _schema("audit_theirs"), _schema("audit_ours")
+    _migrate_current(postgres_dsn, theirs)
+    _migrate_current(postgres_dsn, ours)
+    stream_id = str(uuid4())
+    event = _event(origin_stream_id=stream_id, origin_seq=1, number=60, summary=CANARY)
+    receipt = _adapter(postgres_dsn, theirs).submit_observation({"observation": event}, KEY)["receipt"]
+    adapter = _adapter(postgres_dsn, ours)
+
+    seen = [
+        adapter.lookup_receipt({"receipt_id": receipt["receipt_id"]}, None),
+        adapter.lookup_receipt({"event_id": event["id"]}, None),
+        adapter.read_observations({}, None),
+        adapter.read_observations({"origin_stream_id": stream_id}, None),
+        adapter.stream_status({"origin_stream_id": stream_id}, None),
+    ]
+    assert seen[0] == seen[1] == {"receipt": None, "state": "unknown"}
+    assert seen[2] == {"observations": [], "watermark": 0, "missing_observations": "unknown"}
+    assert seen[4]["state"] == "unknown"
+    assert receipt["receipt_id"] not in json.dumps(seen) and CANARY not in json.dumps(seen)
+    # The same event id with other content is a conflict only where the first one is stored.
+    other = _event(origin_stream_id=stream_id, origin_seq=1, number=60, summary="other")
+    assert not adapter.submit_observation({"observation": other}, KEY)["receipt"]["duplicate"]
+    with pytest.raises(AdapterRejected) as conflict:
+        adapter.submit_observation({"observation": event}, KEY)
+    trace = "".join(traceback.format_exception(conflict.value))
+    assert conflict.value.code == "audit-observation-conflict" and CANARY not in trace
+
+
+def test_a_revoked_reader_gets_no_content(postgres_dsn: str) -> None:
+    schema = _schema("audit_revoked")
+    _migrate_current(postgres_dsn, schema)
+    stream_id = str(uuid4())
+    event = _event(origin_stream_id=stream_id, origin_seq=1, number=70, summary=CANARY)
+    adapter = _adapter(postgres_dsn, schema)
+    adapter.submit_observation({"observation": event}, KEY)
+    with _connect(postgres_dsn, MIGRATION_ROLE) as conn:
+        migrate(conn, schema=schema, migration_role=MIGRATION_ROLE, runtime_role=ROTATED_RUNTIME_ROLE)
+    for call, arguments in (
+        (adapter.lookup_receipt, {"event_id": event["id"]}),
+        (adapter.read_observations, {}),
+        (adapter.stream_status, {"origin_stream_id": stream_id}),
+        (adapter.submit_observation, {"observation": event}),
+    ):
+        with pytest.raises(Exception) as refused:
+            call(arguments, KEY)
+        assert CANARY not in "".join(traceback.format_exception(refused.value))
+        assert isinstance(refused.value, (AdapterRejected, errors.InsufficientPrivilege))

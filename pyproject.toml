@@ -25,6 +25,7 @@ testpaths = ["tests"]
 
 [tool.setuptools.packages.find]
 include = ["auditctl*"]
+exclude = ["auditctl.evidence_contract*"]
 
 [tool.setuptools.package-data]
 # The generated SDK sources stay in the repository; nothing here imports them.

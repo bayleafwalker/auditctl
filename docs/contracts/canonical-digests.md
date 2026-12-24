@@ -1,11 +1,10 @@
 # Canonical payload and `auditctl-central-v1` digests
 
-This states the existing rules precisely enough to reimplement. It selects no
-IDL, transport, signature or generated package (EC-00 and EC-03 own those), and
-changes no digest. The frozen examples are
+This states the existing rules precisely enough to reimplement, and changes no digest.
+The wire forms are in [evidence-contract.md](evidence-contract.md). The frozen examples are
 [`verification/vectors/auditctl-central-v1.json`](../../verification/vectors/auditctl-central-v1.json).
-The Python package and a separate Go reader (`verification/vectors/go`, standard
-library only) both check them in CI.
+The Python package and separate Go and TypeScript readers (`verification/vectors`,
+standard library only) all check them in CI.
 
 ## Three separate digests
 
