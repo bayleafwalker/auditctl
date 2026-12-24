@@ -32,6 +32,7 @@ from .central import (
     list_observations,
 )
 from .central_schema import SchemaCompatibilityError, check_compatibility
+from .validation import canonical_json
 
 DOMAIN_NAME = "audit"
 DOMAIN_API_VERSION = "audit/v1"
@@ -177,6 +178,9 @@ class VuoroAuditAdapter:
             contract.check(name, arguments)
         except contract.ContractViolation as error:
             self._reject(code, str(error), 422)
+        limit = contract.OPERATIONS[operation]["requestMaxBytes"]
+        if len(canonical_json(arguments).encode("utf-8", "surrogatepass")) > limit:
+            self._reject(code, f"the request exceeds {limit} bytes", 422)
 
     def submit_observation(self, arguments: dict[str, Any], context: Any) -> dict[str, Any]:
         if not getattr(context, "idempotency_key", None):

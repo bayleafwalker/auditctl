@@ -29,7 +29,7 @@
     "listObservations": {
       "requestMaxBytes": 4096,
       "responseMaxBytes": {
-        "200": 4194304,
+        "200": 16777216,
         "422": 4096,
         "503": 4096
       }

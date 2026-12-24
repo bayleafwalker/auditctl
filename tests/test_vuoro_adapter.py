@@ -324,3 +324,15 @@ def test_every_operation_refuses_a_bad_request_before_opening_a_connection() -> 
             call(arguments, context)
         assert (refused.value.code, refused.value.http_status) == (code, 422)
         assert secret not in str(refused.value)
+
+
+def test_an_oversized_submission_is_refused_with_its_limit() -> None:
+    def no_connection() -> Any:
+        raise AssertionError("a refused request must not reach the database")
+
+    adapter = VuoroAuditAdapter(connection_factory=no_connection, rejection_factory=_reject)
+    submission = _submission()
+    submission["observation"]["summary"] = "\u00e9" * 65536
+    with pytest.raises(_Rejected, match="exceeds 131072 bytes") as refused:
+        adapter.submit_observation(submission, SimpleNamespace(idempotency_key="k"))
+    assert (refused.value.code, refused.value.http_status) == ("audit-observation-invalid", 422)
