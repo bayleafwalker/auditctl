@@ -1,0 +1,729 @@
+[
+ {
+  "name": "audit.observation.submit",
+  "owning_domain": "audit",
+  "input_schema": {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "properties": {
+    "observation": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "pattern": "^ad:[0-9A-HJKMNP-TV-Z]{26}$"
+      },
+      "ts": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "type": {
+       "type": "string",
+       "minLength": 1
+      },
+      "actor": {
+       "type": "string",
+       "minLength": 1
+      },
+      "summary": {
+       "type": "string",
+       "minLength": 1
+      },
+      "detail": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "minLength": 1
+      },
+      "refs": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "source": {
+       "type": "string",
+       "minLength": 1
+      },
+      "metadata": {
+       "type": "object"
+      },
+      "created_at": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "event_id": {
+       "type": "string",
+       "pattern": "^ad:[0-9A-HJKMNP-TV-Z]{26}$"
+      },
+      "schema_version": {
+       "const": 1
+      },
+      "record_class": {
+       "const": "observation"
+      },
+      "origin_stream_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "origin_seq": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "event_type": {
+       "type": "string",
+       "minLength": 1
+      },
+      "runtime_session_id": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "minLength": 1
+      },
+      "occurred_at": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "basis_revision": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "minLength": 1
+      },
+      "correlation_id": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "minLength": 1
+      },
+      "causation_id": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "minLength": 1
+      },
+      "payload": {
+       "type": "object",
+       "properties": {
+        "summary": {
+         "type": "string",
+         "minLength": 1
+        },
+        "detail": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "minLength": 1
+        },
+        "refs": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "source": {
+         "type": "string",
+         "minLength": 1
+        },
+        "metadata": {
+         "type": "object"
+        }
+       },
+       "required": [
+        "summary",
+        "detail",
+        "refs",
+        "source",
+        "metadata"
+       ],
+       "additionalProperties": false
+      },
+      "payload_sha256": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      }
+     },
+     "required": [
+      "id",
+      "ts",
+      "type",
+      "actor",
+      "summary",
+      "refs",
+      "source",
+      "metadata",
+      "created_at",
+      "event_id",
+      "schema_version",
+      "record_class",
+      "origin_stream_id",
+      "origin_seq",
+      "event_type",
+      "runtime_session_id",
+      "occurred_at",
+      "basis_revision",
+      "correlation_id",
+      "causation_id",
+      "payload",
+      "payload_sha256"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "observation"
+   ]
+  },
+  "result_schema": {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "properties": {
+    "receipt": {
+     "type": "object",
+     "properties": {
+      "receipt_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "ingest_offset": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "origin_stream_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "origin_seq": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "event_id": {
+       "type": "string",
+       "pattern": "^ad:[0-9A-HJKMNP-TV-Z]{26}$"
+      },
+      "record_sha256": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      },
+      "first_received_at": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "last_seen_at": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "duplicate_count": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "duplicate": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "receipt_id",
+      "ingest_offset",
+      "origin_stream_id",
+      "origin_seq",
+      "event_id",
+      "record_sha256",
+      "first_received_at",
+      "last_seen_at",
+      "duplicate_count",
+      "duplicate"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "receipt"
+   ]
+  },
+  "required_authority": "audit.observation.submit",
+  "execution_semantics": "write",
+  "idempotency": "required",
+  "deprecation": {
+   "deprecated": false,
+   "replacement": null,
+   "sunset_at": null
+  },
+  "required_client_schema_features": [
+   "json-schema-draft-2020-12"
+  ]
+ },
+ {
+  "name": "audit.receipt.lookup",
+  "owning_domain": "audit",
+  "input_schema": {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "properties": {
+    "receipt_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "event_id": {
+     "type": "string",
+     "pattern": "^ad:[0-9A-HJKMNP-TV-Z]{26}$"
+    }
+   },
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "receipt_id"
+     ]
+    },
+    {
+     "required": [
+      "event_id"
+     ]
+    }
+   ]
+  },
+  "result_schema": {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "properties": {
+    "receipt": {
+     "oneOf": [
+      {
+       "type": "object",
+       "properties": {
+        "receipt_id": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "ingest_offset": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "origin_stream_id": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "origin_seq": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "event_id": {
+         "type": "string",
+         "pattern": "^ad:[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "record_sha256": {
+         "type": "string",
+         "pattern": "^[0-9a-f]{64}$"
+        },
+        "first_received_at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "last_seen_at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "duplicate_count": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "duplicate": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "receipt_id",
+        "ingest_offset",
+        "origin_stream_id",
+        "origin_seq",
+        "event_id",
+        "record_sha256",
+        "first_received_at",
+        "last_seen_at",
+        "duplicate_count",
+        "duplicate"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "receipt"
+   ]
+  },
+  "required_authority": "audit.observation.read",
+  "execution_semantics": "read",
+  "idempotency": "not-allowed",
+  "deprecation": {
+   "deprecated": false,
+   "replacement": null,
+   "sunset_at": null
+  },
+  "required_client_schema_features": [
+   "json-schema-draft-2020-12"
+  ]
+ },
+ {
+  "name": "audit.observation.list",
+  "owning_domain": "audit",
+  "input_schema": {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "properties": {
+    "after_offset": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "event_type": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1
+    },
+    "origin_stream_id": {
+     "oneOf": [
+      {
+       "type": "string",
+       "format": "uuid"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "result_schema": {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "properties": {
+    "observations": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "ingest_offset": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "origin_stream_id": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "origin_seq": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "event_id": {
+        "type": "string",
+        "pattern": "^ad:[0-9A-HJKMNP-TV-Z]{26}$"
+       },
+       "schema_version": {
+        "const": 1
+       },
+       "record_class": {
+        "const": "observation"
+       },
+       "event_type": {
+        "type": "string",
+        "minLength": 1
+       },
+       "actor": {
+        "type": "string",
+        "minLength": 1
+       },
+       "runtime_session_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "minLength": 1
+       },
+       "occurred_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "basis_revision": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "minLength": 1
+       },
+       "correlation_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "minLength": 1
+       },
+       "causation_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "minLength": 1
+       },
+       "payload": {
+        "type": "object",
+        "properties": {
+         "summary": {
+          "type": "string",
+          "minLength": 1
+         },
+         "detail": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "minLength": 1
+         },
+         "refs": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "source": {
+          "type": "string",
+          "minLength": 1
+         },
+         "metadata": {
+          "type": "object"
+         }
+        },
+        "required": [
+         "summary",
+         "detail",
+         "refs",
+         "source",
+         "metadata"
+        ],
+        "additionalProperties": false
+       },
+       "payload_sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       },
+       "record_sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       },
+       "producer_created_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "ingested_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "receipt_id": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "ingest_offset",
+       "origin_stream_id",
+       "origin_seq",
+       "event_id",
+       "schema_version",
+       "record_class",
+       "event_type",
+       "actor",
+       "runtime_session_id",
+       "occurred_at",
+       "basis_revision",
+       "correlation_id",
+       "causation_id",
+       "payload",
+       "payload_sha256",
+       "record_sha256",
+       "producer_created_at",
+       "ingested_at",
+       "receipt_id"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 100
+    },
+    "watermark": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "observations",
+    "watermark"
+   ]
+  },
+  "required_authority": "audit.observation.read",
+  "execution_semantics": "read",
+  "idempotency": "not-allowed",
+  "deprecation": {
+   "deprecated": false,
+   "replacement": null,
+   "sunset_at": null
+  },
+  "required_client_schema_features": [
+   "json-schema-draft-2020-12"
+  ]
+ },
+ {
+  "name": "audit.stream.status",
+  "owning_domain": "audit",
+  "input_schema": {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "properties": {
+    "origin_stream_id": {
+     "type": "string",
+     "format": "uuid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "origin_stream_id"
+   ]
+  },
+  "result_schema": {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "properties": {
+    "origin_stream_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "highest_contiguous_seq": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "next_expected_seq": {
+     "type": "integer",
+     "minimum": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "origin_stream_id",
+    "highest_contiguous_seq",
+    "next_expected_seq"
+   ]
+  },
+  "required_authority": "audit.observation.read",
+  "execution_semantics": "read",
+  "idempotency": "not-allowed",
+  "deprecation": {
+   "deprecated": false,
+   "replacement": null,
+   "sunset_at": null
+  },
+  "required_client_schema_features": [
+   "json-schema-draft-2020-12"
+  ]
+ },
+ {
+  "name": "audit.schema.compatibility",
+  "owning_domain": "audit",
+  "input_schema": {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "result_schema": {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "properties": {
+    "schema": {
+     "type": "string",
+     "minLength": 1
+    },
+    "domain_api_version": {
+     "const": "audit/v1"
+    },
+    "installed_schema_version": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "minimum_schema_version": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "maximum_schema_version": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "current_role": {
+     "type": "string",
+     "minLength": 1
+    },
+    "expected_role_kind": {
+     "const": "runtime"
+    },
+    "configured_role": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "compatible": {
+     "type": "boolean"
+    },
+    "reasons": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "schema",
+    "domain_api_version",
+    "installed_schema_version",
+    "minimum_schema_version",
+    "maximum_schema_version",
+    "current_role",
+    "expected_role_kind",
+    "configured_role",
+    "compatible",
+    "reasons"
+   ]
+  },
+  "required_authority": "audit.observation.read",
+  "execution_semantics": "read",
+  "idempotency": "not-allowed",
+  "deprecation": {
+   "deprecated": false,
+   "replacement": null,
+   "sunset_at": null
+  },
+  "required_client_schema_features": [
+   "json-schema-draft-2020-12"
+  ]
+ }
+]

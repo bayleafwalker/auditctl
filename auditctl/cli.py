@@ -97,7 +97,7 @@ class AuditGroup(click.Group):
         ("Daily", ("add",)),
         ("Inspect", ("list", "render")),
         ("Maintain", ("rebuild",)),
-        ("Plumbing", ("semantic-replay", "source-preflight", "source-diagnostics", "index-source-preflight")),
+        ("Plumbing", ("semantic-replay", "source-preflight", "source-diagnostics", "index-source-preflight", "evidence-export", "evidence-verify")),
     )
 
     def format_commands(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
@@ -291,6 +291,61 @@ def status_cmd(output_json: bool) -> None:
     click.echo(f"events: {total}")
     for step in next_steps:
         click.echo(f"next: {step}")
+
+
+def _scope(repository: str, workspace: str | None) -> dict[str, str | None]:
+    return {"workspace_id": workspace, "authority_repo_uuid": repository}
+
+
+@cli.command("evidence-export", short_help="Copy shards and cited artifacts into a set")
+@click.option("--shard", "shards", type=click.Path(path_type=Path), multiple=True, required=True)
+@click.option("--artifact", "artifacts", type=click.Path(path_type=Path), multiple=True)
+@click.option("--stream", "streams", multiple=True, help="Origin stream that may be exported; repeat as needed")
+@click.option("--include-streamless", is_flag=True, help="Admit records from before origin streams")
+@click.option("--repository", required=True, help="Repository authority UUID that owns the set")
+@click.option("--workspace", help="Workspace ID, where the deployment has workspaces")
+@click.option("--expires-at", help="Refuse the artifact references from this UTC instant")
+@click.option("--output", type=click.Path(path_type=Path), required=True, help="New directory")
+def evidence_export_cmd(
+    shards, artifacts, streams, include_streamless, repository, workspace, expires_at, output
+) -> None:
+    """Write a set that evidence-verify can check and rebuild can read in another place."""
+    from .evidence import ArtifactSource, write_export
+
+    try:
+        digest = write_export(
+            output,
+            shards=shards,
+            artifacts=[ArtifactSource(path, None, expires_at) for path in artifacts],
+            streams=set(streams),
+            scope=_scope(repository, workspace),
+            now=datetime.now(timezone.utc),
+            include_streamless=include_streamless,
+        )
+    except (OSError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps({"manifest_sha256": digest}))
+
+
+@cli.command("evidence-verify", short_help="Check an exported evidence set")
+@click.option("--set", "folder", type=click.Path(path_type=Path), required=True)
+@click.option("--manifest-sha256", required=True, help="Digest that evidence-export printed")
+@click.option("--repository", required=True, help="Repository authority UUID you may read")
+@click.option("--workspace", help="Workspace ID, where the deployment has workspaces")
+def evidence_verify_cmd(folder: Path, manifest_sha256: str, repository: str, workspace: str | None) -> None:
+    """Check every byte of a set, then print its manifest."""
+    from .evidence import verify_export
+
+    try:
+        manifest = verify_export(
+            folder,
+            manifest_sha256,
+            scope=_scope(repository, workspace),
+            now=datetime.now(timezone.utc),
+        )
+    except (OSError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(manifest, sort_keys=True))
 
 
 @cli.command("source-preflight", short_help="Qualify a frozen source manifest")
@@ -746,10 +801,19 @@ def _index_only_message(index_only, *, shard_count: int, shard_events: int) -> s
 _DAMAGED_LEDGER_HINT = (
     "If the ledger file is damaged, stop its writers, move it and any -wal and -shm "
     "files beside it to another directory, and run rebuild again. Rows that no shard "
-    "carries then exist only in the moved files."
+    "carries then exist only in the moved files. Keep them: shards with records from "
+    "before origin_seq may not be enough to rebuild from."
+)
+_LEDGER_NEEDED_HINT = (
+    "There is no ledger to read, and these shards do not hold its whole numbered stream. "
+    "Shards alone cannot rebuild it. If you moved the ledger aside, put it back or "
+    "restore a backup. Nothing was changed."
 )
 _REBUILD_HINTS = {
     "backup_failed": "The backup beside the ledger could not be written. Nothing was changed.",
+    "destination_not_a_ledger": (
+        "The file is a database of another application. Check AUDITCTL_DB. Nothing was changed."
+    ),
     "destination_unreadable": "SQLite could not read the ledger. Nothing was changed.",
     "destination_unwritable": (
         "SQLite could not write the ledger or its backup, for example because the disk "
@@ -764,6 +828,8 @@ def _rebuild_rejection(exc: ImportInputError | db.ImportValidationError) -> clic
         message += f": {exc.location}"
     if getattr(exc, "damaged", False):
         message += f"\n{_DAMAGED_LEDGER_HINT}"
+    elif getattr(exc, "ledger_needed", False):
+        message += f"\n{_LEDGER_NEEDED_HINT}"
     elif exc.code in _REBUILD_HINTS:
         message += f"\n{_REBUILD_HINTS[exc.code]}"
     return click.ClickException(message)

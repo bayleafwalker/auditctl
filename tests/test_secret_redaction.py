@@ -68,6 +68,9 @@ def _planted() -> dict[str, dict]:
     planted["invalid-timestamp-z"] = _event(ts=CANARY + "Z")
     planted["unknown-context-key"] = _event(resolved_context={**context, CANARY: "v"})
     planted["unknown-context-class"] = _event(resolved_context={**context, "stream_class": CANARY})
+    planted["context-values"] = {**valid, "resolved_context": {key: CANARY for key in context}}
+    planted["unknown-version"] = {**valid, "schema_version": CANARY, "summary": CANARY}
+    planted["unknown-field"] = {**valid, CANARY: CANARY}
     planted["dispatch-reason"] = _event(type="dispatch.exit", metadata={"terminal_reason": CANARY})
     planted["dispatch-actor"] = _event(
         type="session.exit", source="actionq-daemon", metadata=dispatch
@@ -84,6 +87,10 @@ def _assert_absent(result) -> None:
     if result.exception is not None:
         text += "".join(traceback.format_exception(result.exception))
     assert CANARY not in text
+
+
+def _digest_of(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else "0" * 64
 
 
 @pytest.mark.parametrize("name", PLANTED)
@@ -111,6 +118,13 @@ def test_reports_and_refusals_never_quote_record_content(
         ["source-diagnostics", *frozen],
         ["semantic-replay", *frozen, "--result", str(source), "--result-sha256",
          hashlib.sha256(raw).hexdigest()],
+        ["evidence-export", "--shard", str(source), "--stream", STREAM, "--include-streamless",
+         "--repository", STREAM, "--output", str(tmp_path / "set")],
+        ["evidence-verify", "--set", str(tmp_path / "set"), "--repository", STREAM,
+         "--manifest-sha256", _digest_of(tmp_path / "set/manifest.json")],
+        # A record of another stream than the admitted one.
+        ["evidence-export", "--shard", str(source), "--stream", STREAM[::-1],
+         "--repository", STREAM, "--output", str(tmp_path / "foreign")],
         ["rebuild", "--from-ndjson", str(source), "--dry-run"],
         ["rebuild", "--from-ndjson", str(source)],
         ["rebuild", "--from-ndjson", str(source), "--replace"],
@@ -163,6 +177,7 @@ class _Rejected(Exception):
 
 
 # Free-text fields accept any string, so planting one there is not a refusal.
+# resolved_context is accepted, but no ledger row or result carries it.
 FREE_TEXT = {"actor", "detail", "runtime_session_id", "basis_revision", "correlation_id", "causation_id"}
 
 

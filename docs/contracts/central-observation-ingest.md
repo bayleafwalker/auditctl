@@ -103,7 +103,8 @@ The owner adapter registers five domain-qualified protocol-v1 operations:
 | `audit.stream.status` | read the contiguous producer cursor | not allowed | `audit.observation.read` |
 | `audit.schema.compatibility` | read installed schema and runtime-role compatibility | not allowed | `audit.observation.read` |
 
-The operation schemas use JSON Schema 2020-12, reject undeclared top-level
+The operation schemas are generated; see [evidence-contract.md](evidence-contract.md).
+They use JSON Schema 2020-12, reject undeclared top-level
 arguments, and declare only the protocol-v1 base schema feature. Submission
 requires a transport idempotency key, but auditctl does not treat that opaque
 key as a second event identity. Exact retry is established by the stable

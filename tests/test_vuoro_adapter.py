@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
@@ -13,7 +14,8 @@ from uuid import UUID
 
 import pytest
 
-from auditctl.central import IngestGapError, IngestReceipt
+from auditctl.central import IngestGapError, IngestReceipt, StreamStatus
+from auditctl.validation import with_observation_envelope
 from auditctl.vuoro_adapter import (
     READ_AUTHORITY,
     SUBMIT_AUTHORITY,
@@ -86,6 +88,17 @@ def _receipt(*, duplicate: bool = False) -> IngestReceipt:
     )
 
 
+def _submission() -> dict[str, Any]:
+    event = {
+        "id": "ad:00000000000000000000000003", "ts": "2026-07-21T12:00:00Z", "type": "t",
+        "actor": "a", "summary": "s", "detail": None, "refs": [], "source": "x", "metadata": {},
+        "created_at": "2026-07-21T12:00:01Z",
+    }
+    return {"observation": with_observation_envelope(
+        event, origin_stream_id="40b89732-b2c7-4f60-98c2-199a960c2a20", origin_seq=3
+    )}
+
+
 def test_catalog_registers_owned_operations_with_explicit_transport_semantics() -> None:
     registry = _Registry()
 
@@ -133,9 +146,9 @@ def test_catalog_wire_hash_is_stable_and_uses_shared_adapter_contract() -> None:
     ]
     payload = json.dumps(stripped, sort_keys=True, separators=(",", ":")).encode()
 
-    assert len(payload) == 9399
+    assert len(payload) == 14981
     assert hashlib.sha256(payload).hexdigest() == (
-        "0b7a318efa64d7f2556d1bed086f0dad6c2d6268ce692333fe620e9c26b47590"
+        "4d725799f02087e48ad8bb4b623a14590e80c08f5bea366160288b1f3bca7fbf"
     )
     assert all(spec["input_schema"]["$schema"] == SCHEMA_DIALECT for spec in stripped)
     assert all(spec["result_schema"]["$schema"] == SCHEMA_DIALECT for spec in stripped)
@@ -208,7 +221,7 @@ def test_submit_requires_context_key_and_translates_gap(monkeypatch: pytest.Monk
     monkeypatch.setattr("auditctl.vuoro_adapter.ingest_observation", gap)
     with pytest.raises(_Rejected) as rejected:
         adapter.submit_observation(
-            {"observation": {}}, SimpleNamespace(idempotency_key="event-3")
+            _submission(), SimpleNamespace(idempotency_key="event-3")
         )
     assert (rejected.value.code, rejected.value.http_status) == (
         "audit-origin-sequence-gap",
@@ -263,7 +276,7 @@ def test_handlers_return_receipts_and_json_safe_bounded_rows(
     )
 
     submitted = adapter.submit_observation(
-        {"observation": {}}, SimpleNamespace(idempotency_key="event-1")
+        _submission(), SimpleNamespace(idempotency_key="event-1")
     )
     rows = adapter.read_observations(
         {"after_offset": 4, "limit": 10}, SimpleNamespace()
@@ -280,4 +293,60 @@ def test_handlers_return_receipts_and_json_safe_bounded_rows(
             }
         ],
         "watermark": 7,
+        "missing_observations": "unknown",
     }
+
+
+def test_every_operation_refuses_a_bad_request_before_opening_a_connection() -> None:
+    secret = "FAKE-CREDENTIAL-planted-by-a-test"
+
+    def no_connection() -> Any:
+        raise AssertionError("a refused request must not reach the database")
+
+    adapter = VuoroAuditAdapter(connection_factory=no_connection, rejection_factory=_reject)
+    context = SimpleNamespace(idempotency_key="k")
+    submission = _submission()["observation"]
+    for call, arguments, code in (
+        (adapter.submit_observation, {}, "audit-observation-invalid"),
+        (adapter.submit_observation, {"observation": {**submission, secret: secret}}, "audit-observation-invalid"),
+        (adapter.submit_observation, {"observation": {**submission, "schema_version": 2}}, "audit-observation-invalid"),
+        (adapter.submit_observation, {"observation": {**submission, "schema_version": True}}, "audit-observation-invalid"),
+        (adapter.submit_observation, {"observation": {**submission, "record_class": secret}}, "audit-observation-invalid"),
+        (adapter.lookup_receipt, {}, "audit-receipt-lookup-invalid"),
+        (adapter.lookup_receipt, {"receipt_id": "x", "event_id": submission["id"]}, "audit-receipt-lookup-invalid"),
+        (adapter.lookup_receipt, {"event_id": secret}, "audit-receipt-lookup-invalid"),
+        (adapter.read_observations, {"limit": 101}, "audit-read-invalid"),
+        (adapter.read_observations, {"limit": True}, "audit-read-invalid"),
+        (adapter.read_observations, {secret: 1}, "audit-read-invalid"),
+        (adapter.stream_status, {"origin_stream_id": 1}, "audit-stream-status-invalid"),
+        (adapter.stream_status, {}, "audit-stream-status-invalid"),
+    ):
+        with pytest.raises(_Rejected) as refused:
+            call(arguments, context)
+        assert (refused.value.code, refused.value.http_status) == (code, 422)
+        assert secret not in str(refused.value)
+
+
+def test_an_oversized_submission_is_refused_with_its_limit() -> None:
+    def no_connection() -> Any:
+        raise AssertionError("a refused request must not reach the database")
+
+    adapter = VuoroAuditAdapter(connection_factory=no_connection, rejection_factory=_reject)
+    submission = _submission()
+    submission["observation"]["summary"] = "\u00e9" * 65536
+    with pytest.raises(_Rejected, match="exceeds 131072 bytes") as refused:
+        adapter.submit_observation(submission, SimpleNamespace(idempotency_key="k"))
+    assert (refused.value.code, refused.value.http_status) == ("audit-observation-invalid", 422)
+
+
+@pytest.mark.parametrize("highest, state", [(0, "unknown"), (4, "received")])
+def test_an_unseen_stream_is_unknown_and_not_empty(monkeypatch, highest: int, state: str) -> None:
+    stream = "40b89732-b2c7-4f60-98c2-199a960c2a20"
+    monkeypatch.setattr(
+        "auditctl.vuoro_adapter.get_stream_status",
+        lambda *_args, **_kwargs: StreamStatus(stream, highest, highest + 1),
+    )
+    status = VuoroAuditAdapter(connection_factory=lambda: nullcontext(object())).stream_status(
+        {"origin_stream_id": stream}, None
+    )
+    assert (status["state"], status["missing_observations"]) == (state, "unknown")

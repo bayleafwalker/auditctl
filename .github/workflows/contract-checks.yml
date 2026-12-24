@@ -38,3 +38,7 @@ jobs:
           go-version: stable
           cache: false
       - run: go run verification/vectors/go/main.go verification/vectors/auditctl-central-v1.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node verification/vectors/ts/main.ts verification/vectors/auditctl-central-v1.json

@@ -636,3 +636,124 @@ def test_an_emptied_ledger_file_gets_the_damaged_ledger_advice(repo_root: Path) 
     assert "move it and any -wal and -shm files" in refused.output
     ledger.unlink()
     assert runner.invoke(cli, argv).exit_code == 0
+
+
+MOVE_ASIDE = "move it and any -wal and -shm files"
+
+
+@pytest.mark.parametrize("version", [0, 1, 2, 3])
+@pytest.mark.parametrize("mode", [[], ["--replace"]], ids=["import", "replace"])
+def test_a_ledger_from_an_older_schema_is_read_and_migrated(
+    repo_root: Path, version: int, mode: list[str]
+) -> None:
+    ledger = repo_root / ".auditctl/auditctl.db"
+    ledger.parent.mkdir()
+    conn = sqlite3.connect(ledger)
+    conn.execute("CREATE TABLE schema_version (version INTEGER NOT NULL)")
+    conn.execute("INSERT INTO schema_version VALUES (?)", (version,))
+    for migrate in db._MIGRATIONS[:version]:
+        migrate(conn)
+    if version:
+        conn.execute(
+            "INSERT INTO audit_event (id, ts, type, actor, summary, source) VALUES "
+            "('ad:01HWXYZ0000000000000000009', '2026-04-26T12:00:00Z', 't', 'a', 'only here', 's')"
+        )
+    conn.commit()
+    conn.close()
+    before = ledger.read_bytes()
+    shard = repo_root / "events-2026-04-26.ndjson"
+    shard.write_text(json.dumps(_base_event()) + "\n")
+    argv = ["rebuild", "--from-ndjson", str(shard), *mode]
+    runner = CliRunner()
+
+    if version:
+        refused = runner.invoke(cli, argv)
+        assert refused.exit_code != 0
+        assert "1 event(s)" in refused.output or "ad:01HWXYZ0000000000000000009" in refused.output
+        assert MOVE_ASIDE not in refused.output
+        assert ledger.read_bytes() == before
+    rebuilt = runner.invoke(cli, [*argv, "--allow-index-only"])
+    assert rebuilt.exit_code == 0, rebuilt.output
+    conn = sqlite3.connect(ledger)
+    assert conn.execute("SELECT version FROM schema_version").fetchone() == (len(db._MIGRATIONS),)
+    conn.close()
+
+
+@pytest.mark.parametrize(
+    "table",
+    ["CREATE TABLE notes (id TEXT)", "CREATE TABLE audit_event (id TEXT, note TEXT)"],
+    ids=["other-table", "same-name"],
+)
+@pytest.mark.parametrize("mode", [[], ["--replace"]], ids=["import", "replace"])
+def test_another_applications_database_is_refused_by_name(
+    repo_root: Path, table: str, mode: list[str]
+) -> None:
+    ledger = repo_root / ".auditctl/auditctl.db"
+    ledger.parent.mkdir()
+    conn = sqlite3.connect(ledger)
+    conn.execute(table)
+    conn.commit()
+    conn.close()
+    before = ledger.read_bytes()
+    shard = repo_root / "events-2026-04-26.ndjson"
+    shard.write_text(json.dumps(_base_event()) + "\n")
+    refused = CliRunner().invoke(cli, ["rebuild", "--from-ndjson", str(shard), *mode])
+    assert refused.exit_code != 0
+    assert "rebuild rejected [destination_not_a_ledger]" in refused.output
+    assert "AUDITCTL_DB" in refused.output and MOVE_ASIDE not in refused.output
+    assert ledger.read_bytes() == before
+
+
+def test_shards_that_lack_the_start_of_a_stream_say_that_the_ledger_is_needed(
+    repo_root: Path,
+) -> None:
+    event = {**_base_event(), "id": "ad:01HWXYZ0000000000000000008"}
+    numbered = with_observation_envelope(
+        event, origin_stream_id="40b89732-b2c7-4f60-98c2-199a960c2a20", origin_seq=2
+    )
+    shard = repo_root / "events-2026-04-26.ndjson"
+    shard.write_text(json.dumps(_base_event()) + "\n" + json.dumps(numbered) + "\n")
+    argv = ["rebuild", "--from-ndjson", str(shard)]
+    refused = CliRunner().invoke(cli, argv)
+    assert refused.exit_code != 0
+    assert "rebuild rejected [origin_discontinuity]" in refused.output
+    assert "put it back" in refused.output
+
+    # Two records with one number: the ledger would not help.
+    first, second = (
+        with_observation_envelope(
+            {**_base_event(), "id": f"ad:01HWXYZ000000000000000000{number}"},
+            origin_stream_id="40b89732-b2c7-4f60-98c2-199a960c2a20", origin_seq=1,
+        )
+        for number in (8, 9)
+    )
+    shard.write_text(json.dumps(first) + "\n" + json.dumps(second) + "\n")
+    refused = CliRunner().invoke(cli, argv)
+    assert "rebuild rejected [origin_discontinuity]" in refused.output
+    assert "put it back" not in refused.output
+
+    shard.write_text(json.dumps(_base_event()) + "\n")
+    assert CliRunner().invoke(cli, argv).exit_code == 0
+
+
+def test_a_gap_beside_an_existing_ledger_does_not_mention_moving_it(repo_root: Path) -> None:
+    runner = CliRunner()
+    _add(runner, "2026-04-26")
+    shards = repo_root / "_artifacts/example-repo/audit"
+    [event] = _state(repo_root / ".auditctl/auditctl.db")[0]
+    later = with_observation_envelope(
+        {**event, "id": "ad:01HWXYZ0000000000000000008"},
+        origin_stream_id=event["origin_stream_id"], origin_seq=9,
+    )
+    with (shards / "events-2026-04-26.ndjson").open("a") as handle:
+        handle.write(json.dumps(later) + "\n")
+    refused = runner.invoke(cli, ["rebuild", "--from-ndjson", str(shards)])
+    assert "rebuild rejected [origin_discontinuity]" in refused.output
+    assert "put it back" not in refused.output
+
+
+def test_a_failed_statement_is_not_called_damage() -> None:
+    conn = sqlite3.connect(":memory:")
+    with pytest.raises(sqlite3.Error) as failed:
+        conn.execute("SELECT origin_seq FROM audit_event")
+    assert not db.ledger_error(failed.value, "destination_unreadable").damaged

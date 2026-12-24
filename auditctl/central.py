@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import uuid
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from .central_schema import require_runtime_compatibility
@@ -20,6 +21,9 @@ from .validation import (
 
 MAX_READ_LIMIT = 100
 EVENT_ID_LOCK_NAMESPACE = "auditctl-central-event-id"
+# The spellings PostgreSQL reads. Python also takes others, such as "urn:uuid:".
+_GROUPS = "(?:[0-9a-fA-F]{4}-?){7}[0-9a-fA-F]{4}"
+_STORABLE_UUID = re.compile(rf"{_GROUPS}|\{{{_GROUPS}\}}")
 
 
 class IngestError(RuntimeError):
@@ -173,6 +177,9 @@ def prepare_observation(event: dict[str, Any]) -> PreparedObservation:
 
 def _iso(value: Any) -> str:
     if isinstance(value, datetime):
+        # The driver gives an instant in the time zone of the database session.
+        if value.tzinfo is not None:
+            value = value.astimezone(timezone.utc)
         return value.isoformat().replace("+00:00", "Z")
     return str(value)
 
@@ -240,6 +247,8 @@ def ingest_observation(
     record admitted earlier are answered before these checks.
     """
     item = prepare_observation(event)
+    if not _STORABLE_UUID.fullmatch(item.origin_stream_id):
+        raise ValueError("origin_stream_id is a UUID in a form that cannot be stored")
     with conn.transaction():
         require_runtime_compatibility(conn, schema=schema)
         with conn.cursor() as cur:

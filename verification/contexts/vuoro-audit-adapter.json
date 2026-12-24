@@ -5,7 +5,7 @@
   "subject": "vuoro-audit-observation-and-receipt-adapter",
   "contract_ref": {
     "doc_id": "auditctl-central-observation-ingest",
-    "revision": "sha256:7093396ab75785f2ab12915419febf27e654e8507f9193b2162a6d3e6b9075c7"
+    "revision": "sha256:708ed68fb74a140c0d9c82f97fe1f1f3f2022b7ab54afdb32cbdf8ab88dba6e6"
   },
   "source_of_truth": "local-ndjson-producer-record-and-postgresql-central-observation-ledger",
   "depth": 2,

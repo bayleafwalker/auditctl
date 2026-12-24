@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from auditctl import central
 from auditctl.central import (
     MAX_READ_LIMIT,
     _is_event_id_unique_violation,
@@ -187,3 +189,8 @@ def test_only_the_owned_event_id_constraint_is_translated() -> None:
 
     assert _is_event_id_unique_violation(event_conflict)
     assert not _is_event_id_unique_violation(origin_conflict)
+
+
+def test_a_receipt_states_its_times_in_utc_whatever_the_session_zone() -> None:
+    received = datetime(2026, 7, 21, 15, 0, 1, tzinfo=timezone(timedelta(hours=3)))
+    assert central._iso(received) == "2026-07-21T12:00:01Z"

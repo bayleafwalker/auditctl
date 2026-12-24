@@ -1,0 +1,79 @@
+{
+  "schema_version": "verification-result/v1",
+  "context_id": "auditctl.vuoro-audit-adapter",
+  "contract_ref": {
+    "doc_id": "auditctl-central-observation-ingest",
+    "revision": "sha256:708ed68fb74a140c0d9c82f97fe1f1f3f2022b7ab54afdb32cbdf8ab88dba6e6"
+  },
+  "implementation_sha": "sha256:vuoro-audit-adapter-v1:533750f05c69b3d3ffc3ca1236938b5bdb7af02e2aa1039f8992911e8e3e28b9",
+  "depth": 2,
+  "environment": {
+    "backend": "disposable-local-postgresql with temporary NDJSON and SQLite",
+    "isolation": "adapter called directly; no HTTP service or issued identity",
+    "tool_versions": {
+      "postgresql": "18.7",
+      "python": "3.13.16",
+      "pytest": "9.1.1"
+    }
+  },
+  "execution": {
+    "seed": null,
+    "suite": "uv run --frozen pytest -q with PostgreSQL server binaries on PATH and AUDITCTL_TEST_ATTRIBUTION_QUERY set",
+    "passed": 891,
+    "failed": 2,
+    "skipped": 1,
+    "skip_reason": "release wheel is built by the release workflow"
+  },
+  "claims": [
+    {
+      "property": "served request and result schemas give the same verdict as the generated contract, and every request that the released catalog accepted and ingest could store is still accepted",
+      "result": "example-tested",
+      "evidence": [
+        "test_catalog_schemas_are_the_contract_and_nothing_else",
+        "test_every_request_the_released_catalog_accepts_is_still_accepted"
+      ]
+    },
+    {
+      "property": "operation names, authorities, semantics and idempotency are unchanged",
+      "result": "example-tested",
+      "evidence": [
+        "test_catalog_keeps_names_authority_and_transport_semantics"
+      ]
+    },
+    {
+      "property": "a decision passes submission and reading with its class, and resolved_context is neither stored nor returned",
+      "result": "example-tested",
+      "evidence": [
+        "test_a_decision_and_its_context_pass_the_adapter_without_widening_a_read"
+      ]
+    },
+    {
+      "property": "after the runtime role is revoked, every operation fails without content or driver text",
+      "result": "example-tested",
+      "evidence": [
+        "test_a_revoked_reader_gets_no_content",
+        "test_a_driver_error_during_an_operation_is_not_repeated"
+      ]
+    },
+    {
+      "property": "a submission whose commit answer is lost is reported as possibly stored, and sending the same record again returns the stored receipt",
+      "result": "example-tested",
+      "evidence": [
+        "test_a_submission_whose_commit_answer_is_lost_can_be_sent_again"
+      ]
+    },
+    {
+      "property": "a request value that the database cannot read, in a read or in a submission, is refused as invalid and not reported as an outage",
+      "result": "example-tested",
+      "evidence": [
+        "test_a_request_the_database_cannot_read_is_not_called_an_outage"
+      ]
+    }
+  ],
+  "counterexamples": [],
+  "notes": [
+    "Measured before this record was final: the only two failures were the digest checks that ask for it. They passed when run again with it in place.",
+    "Commissioned by auditctl#2740 (EC-07). Disposable PostgreSQL and temporary repositories only; no deployment, live import or cutover. No earlier packet was edited.",
+    "The previous context is archived at verification/contexts/archive/vuoro-audit-adapter-2026-12-24-pre-evidence-contract.json."
+  ]
+}
