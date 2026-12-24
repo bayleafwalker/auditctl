@@ -45,8 +45,7 @@ jobs:
       - name: Check the committed bundle against its source
         run: bash contracts/generate.sh vuoro
       - name: Check the supported releases
-        # Remove --first-release when support.json lists 1.0.0.
         run: |
           PYTHONPATH=vuoro/packages/vuoro-contracts/src vuoro/.venv/bin/python \
             vuoro/scripts/contracts/compatibility.py --support contracts/support.json \
-            --candidate auditctl/evidence_contract --first-release
+            --candidate auditctl/evidence_contract

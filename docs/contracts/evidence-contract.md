@@ -16,8 +16,10 @@ This page states only what those schemas cannot.
 3. Commit source and output together. CI generates again and fails if they differ.
 
 `contracts/support.json` lists the released versions that a change must stay compatible
-with. It is empty until the first release that carries this contract. A breaking change
-needs a new contract ID, and the old one stays.
+with, and `contracts/retained/` keeps each of them unchanged. auditctl 0.4.0 is the first
+release with version 1.0.0. After an addition, raise `contractVersion`, and list and
+retain the new version when it is released. A breaking change needs a new contract ID,
+and the old one stays.
 
 At run time auditctl reads the schemas with a small validator of its own, because local
 capture has no validation dependency. It refuses to load a schema with a keyword that
@@ -45,6 +47,10 @@ cannot know what a producer never sent.
 | empty page | nothing received after that offset |
 | `stream_gaps` in an export | these sequence numbers are not in the set |
 | `unresolved_artifacts` in an export | cited, but not in the set |
+
+A comparison of outcomes follows the same rule: an attempt without an outcome record has
+an unknown outcome, not a failed one. auditctl keeps the records that a comparison
+needs. It does not compute one and does not choose a model from it.
 
 ## Records by version
 

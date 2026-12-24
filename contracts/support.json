@@ -1,5 +1,13 @@
 {
   "schemaVersion": "vuoro-contract-support/v1",
-  "releases": [],
+  "releases": [
+    {
+      "contractId": "auditctl-evidence/v1",
+      "contractVersion": "1.0.0",
+      "status": "supported",
+      "integritySha256": "c7bd8aee5d3ead3c27b675be90ca87e40d84a987468733141a18f6b969fa7900",
+      "bundle": "retained/auditctl-evidence-1.0.0"
+    }
+  ],
   "retired": {}
 }

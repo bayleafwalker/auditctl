@@ -1,0 +1,55 @@
+{
+  "schema_version": "verification-result/v1",
+  "context_id": "auditctl.central-observation-ingest",
+  "contract_ref": {
+    "doc_id": "auditctl-vuoro-served-audit-alignment",
+    "revision": "git:0751c6a77cacc5a2dd016705a5d2e9756a3216f2"
+  },
+  "implementation_sha": "sha256:central-implementation-v1:28a968f4c7c13e1cdacf5dcd9bceaba2b6b573f1dd7b8c9c8cefb5ed64548946",
+  "depth": 2,
+  "environment": {
+    "backend": "disposable-local-postgresql",
+    "isolation": "temporary cluster with one schema per test, created and removed by the fixture",
+    "tool_versions": {
+      "postgresql": "18.7",
+      "python": "3.13.16",
+      "pytest": "9.1.1"
+    }
+  },
+  "execution": {
+    "seed": null,
+    "suite": "uv run --frozen pytest -q with PostgreSQL server binaries on PATH and AUDITCTL_TEST_ATTRIBUTION_QUERY set",
+    "passed": 893,
+    "failed": 1,
+    "skipped": 1,
+    "skip_reason": "release wheel is built by the release workflow"
+  },
+  "claims": [
+    {
+      "property": "a receipt states its times in UTC whatever time zone the database session uses",
+      "result": "example-tested",
+      "evidence": [
+        "test_a_receipt_states_its_times_in_utc_whatever_the_session_zone",
+        "test_a_decision_and_its_context_pass_the_adapter_without_widening_a_read"
+      ]
+    },
+    {
+      "property": "a record stored in one schema reaches no result or error of an adapter that was given another schema",
+      "result": "example-tested",
+      "evidence": [
+        "test_a_record_of_another_workspace_reaches_no_result_or_error"
+      ]
+    }
+  ],
+  "counterexamples": [
+    {
+      "summary": "Before this change a receipt carried the offset of the database session, such as +02:00, where the page gave the same instant in UTC.",
+      "trace_ref": "tests/test_central_contract.py:test_a_receipt_states_its_times_in_utc_whatever_the_session_zone"
+    }
+  ],
+  "notes": [
+    "Measured before this record existed: the only failure was the digest check that asks for it. It passed when run again with it in place.",
+    "Commissioned as the auditctl 0.4.0 release preparation. Against the previous record only the version literals differ. No tag, publication or deployment is claimed.",
+    "No earlier release packet was edited."
+  ]
+}
