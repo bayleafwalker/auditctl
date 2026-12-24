@@ -5,7 +5,7 @@
     "doc_id": "auditctl-central-observation-ingest",
     "revision": "sha256:708ed68fb74a140c0d9c82f97fe1f1f3f2022b7ab54afdb32cbdf8ab88dba6e6"
   },
-  "implementation_sha": "sha256:vuoro-audit-adapter-v1:ad1f27ee274785917491fee5823573951d2217851e71959b1720942c70a55648",
+  "implementation_sha": "sha256:vuoro-audit-adapter-v1:2308e21eff0b610e881fee29a1aa378033bd27f81db181aa35edfef654b0d443",
   "depth": 2,
   "environment": {
     "backend": "disposable-local-postgresql with temporary NDJSON and SQLite",
@@ -19,7 +19,7 @@
   "execution": {
     "seed": null,
     "suite": "uv run --frozen pytest -q with PostgreSQL server binaries on PATH and AUDITCTL_TEST_ATTRIBUTION_QUERY set",
-    "passed": 890,
+    "passed": 891,
     "failed": 2,
     "skipped": 1,
     "skip_reason": "release wheel is built by the release workflow"
@@ -63,7 +63,7 @@
       ]
     },
     {
-      "property": "a request value that the database cannot read is refused as invalid and not reported as an outage",
+      "property": "a request value that the database cannot read, in a read or in a submission, is refused as invalid and not reported as an outage",
       "result": "example-tested",
       "evidence": [
         "test_a_request_the_database_cannot_read_is_not_called_an_outage"

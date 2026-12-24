@@ -12,7 +12,7 @@ from click.testing import CliRunner
 
 from auditctl import evidence
 from auditctl.cli import cli
-from auditctl.evidence import EvidenceRefused, open_artifact, verify_export, write_export
+from auditctl.evidence import EvidenceRefused, _citations, open_artifact, verify_export, write_export
 from auditctl.validation import canonical_json, with_observation_envelope
 
 NOW = datetime(2026, 8, 1, tzinfo=timezone.utc)
@@ -305,6 +305,13 @@ def test_a_gap_of_one_record_is_a_gap(tmp_path: Path) -> None:
     assert verify_export(folder, digest, scope=SCOPE, now=NOW)["stream_gaps"] == [
         {"origin_stream_id": STREAM, "after": 1, "before": 3}
     ]
+
+
+def test_citations_are_found_at_any_depth() -> None:
+    nested: object = CITED
+    for _ in range(5000):
+        nested = [{"in": nested}]
+    assert list(_citations(nested)) == [CITED]
 
 
 def test_a_deeply_nested_record_is_exported_like_any_other(tmp_path: Path) -> None:

@@ -264,7 +264,7 @@ class VuoroAuditAdapter:
     def read_observations(self, arguments: dict[str, Any], _context: Any) -> dict[str, Any]:
         self._check("audit.observation.list", arguments, "audit-read-invalid")
         after_offset = arguments.get("after_offset", 0)
-        if "\0" in arguments.get("event_type", ""):
+        if "\0" in (arguments.get("event_type") or ""):
             self._reject("audit-read-invalid", "event_type holds a character no record can", 422)
         try:
             origin_stream_id = arguments.get("origin_stream_id")

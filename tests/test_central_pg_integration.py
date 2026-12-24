@@ -1022,6 +1022,19 @@ def test_a_request_the_database_cannot_read_is_not_called_an_outage(postgres_dsn
     with pytest.raises(AdapterRejected) as refused:
         adapter.read_observations({"event_type": "a\0b"}, None)
     assert (refused.value.code, refused.value.http_status) == ("audit-read-invalid", 422)
+    assert len(adapter.read_observations({"event_type": None, "origin_stream_id": None}, None)["observations"]) == 1
+
+    # The digest covers the spelling, so one that cannot be stored is refused, not rewritten.
+    for number, (spelled, stored) in enumerate(
+        (("{{{}}}", True), ("urn:uuid:{}", False), ("{{{}", False), ("{}}}", False), ("-{}", False)), start=82
+    ):
+        event = _event(origin_stream_id=spelled.format(uuid4()), origin_seq=1, number=number)
+        if stored:
+            assert adapter.submit_observation({"observation": event}, KEY)["receipt"]["origin_seq"] == 1
+            continue
+        with pytest.raises(AdapterRejected) as refused:
+            adapter.submit_observation({"observation": event}, KEY)
+        assert (refused.value.code, refused.value.http_status) == ("audit-observation-invalid", 422)
     for spelled in ("urn:uuid:{}", "{{{}}}"):
         same = spelled.format(stream_id)
         assert adapter.stream_status({"origin_stream_id": same}, None)["state"] == "received"

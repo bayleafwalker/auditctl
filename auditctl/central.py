@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import uuid
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -20,6 +21,9 @@ from .validation import (
 
 MAX_READ_LIMIT = 100
 EVENT_ID_LOCK_NAMESPACE = "auditctl-central-event-id"
+# The spellings PostgreSQL reads. Python also takes others, such as "urn:uuid:".
+_GROUPS = "(?:[0-9a-fA-F]{4}-?){7}[0-9a-fA-F]{4}"
+_STORABLE_UUID = re.compile(rf"{_GROUPS}|\{{{_GROUPS}\}}")
 
 
 class IngestError(RuntimeError):
@@ -119,6 +123,8 @@ def prepare_observation(event: dict[str, Any]) -> PreparedObservation:
         uuid.UUID(origin_stream_id)
     except ValueError as exc:
         raise ValueError("origin_stream_id must be a UUID") from exc
+    if not _STORABLE_UUID.fullmatch(origin_stream_id):
+        raise ValueError("origin_stream_id is a UUID in a form that cannot be stored")
     origin_seq = event.get("origin_seq")
     if (
         isinstance(origin_seq, bool)
