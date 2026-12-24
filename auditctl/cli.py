@@ -801,10 +801,19 @@ def _index_only_message(index_only, *, shard_count: int, shard_events: int) -> s
 _DAMAGED_LEDGER_HINT = (
     "If the ledger file is damaged, stop its writers, move it and any -wal and -shm "
     "files beside it to another directory, and run rebuild again. Rows that no shard "
-    "carries then exist only in the moved files."
+    "carries then exist only in the moved files. Keep them: shards with records from "
+    "before origin_seq may not be enough to rebuild from."
+)
+_LEDGER_NEEDED_HINT = (
+    "There is no ledger to read, and these shards do not hold its whole numbered stream. "
+    "Shards alone cannot rebuild it. If you moved the ledger aside, put it back or "
+    "restore a backup. Nothing was changed."
 )
 _REBUILD_HINTS = {
     "backup_failed": "The backup beside the ledger could not be written. Nothing was changed.",
+    "destination_not_a_ledger": (
+        "The file is a database of another application. Check AUDITCTL_DB. Nothing was changed."
+    ),
     "destination_unreadable": "SQLite could not read the ledger. Nothing was changed.",
     "destination_unwritable": (
         "SQLite could not write the ledger or its backup, for example because the disk "
@@ -819,6 +828,8 @@ def _rebuild_rejection(exc: ImportInputError | db.ImportValidationError) -> clic
         message += f": {exc.location}"
     if getattr(exc, "damaged", False):
         message += f"\n{_DAMAGED_LEDGER_HINT}"
+    elif getattr(exc, "ledger_needed", False):
+        message += f"\n{_LEDGER_NEEDED_HINT}"
     elif exc.code in _REBUILD_HINTS:
         message += f"\n{_REBUILD_HINTS[exc.code]}"
     return click.ClickException(message)

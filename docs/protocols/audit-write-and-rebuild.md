@@ -103,7 +103,17 @@ If the ledger file is damaged, `rebuild` can stop with `destination_unreadable` 
 `destination_unwritable`, say so, and change nothing. Stop the writers, move the file and any
 `-wal` and `-shm` files beside it to another directory, and run `rebuild` again.
 Coverage can then no longer be compared with the old index: rows that no shard
-carries exist only in the moved files. `backup_failed` means the backup could not be
+carries exist only in the moved files. Keep them.
+
+This works only if the shards hold the whole numbered stream. Shards from early
+releases can have records without `origin_seq` whose numbers only the ledger knew. A
+new ledger then starts at a gap, and `rebuild` stops with `origin_discontinuity` and
+says that the ledger is needed. Put the moved files back or restore a backup; there is
+no way to finish from those shards alone.
+
+A ledger with an older schema is not damaged: `rebuild` reads it as it is and migrates
+it when it writes. A database of another application is refused with
+`destination_not_a_ledger` and left alone. `backup_failed` means the backup could not be
 written, for example on a filesystem without hard links; nothing is changed. The two
 `destination_` codes without the advice about damage mean that SQLite could not read
 or write for another reason, such as a full disk or missing permissions. Remove that

@@ -15,9 +15,12 @@ from .validation import canonical_json, observation_payload
 class ImportValidationError(ValueError):
     """A typed, fail-closed rejection of an NDJSON import batch."""
 
-    def __init__(self, code: str, message: str, *, damaged: bool = False) -> None:
+    def __init__(
+        self, code: str, message: str, *, damaged: bool = False, ledger_needed: bool = False
+    ) -> None:
         self.code = code
         self.damaged = damaged
+        self.ledger_needed = ledger_needed
         super().__init__(f"{code}: {message}")
 
 
@@ -26,8 +29,7 @@ def ledger_error(exc: sqlite3.Error, code: str) -> ImportValidationError:
     primary = (getattr(exc, "sqlite_errorcode", None) or 0) & 0xFF
     if primary in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
         code = "destination_busy"
-    # SQLITE_ERROR is a missing table, as in a ledger truncated to nothing.
-    damaged = primary in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB, sqlite3.SQLITE_ERROR)
+    damaged = primary in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB)
     return ImportValidationError(code, str(exc), damaged=damaged)
 
 
@@ -46,6 +48,46 @@ def _connect_read_only(db_path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(f"{db_path.as_uri()}?{options}", uri=True)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def _read_ledger(db_path: Path) -> sqlite3.Connection:
+    """Open a ledger of any schema for reading, or name what the file is instead.
+
+    An older schema is migrated in a copy in memory. The writer migrates the file.
+    """
+    conn = _connect_read_only(db_path)
+    try:
+        tables = {row["name"] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(audit_event)")}
+        if not tables:
+            raise ImportValidationError(
+                "destination_unreadable", "the ledger file holds no tables", damaged=True
+            )
+        # The columns of schema 1. A ledger whose creation was cut off has no event table yet.
+        if (columns or tables != {"schema_version"}) and not _FIRST_COLUMNS <= columns:
+            raise ImportValidationError(
+                "destination_not_a_ledger", "the file is a database but not an audit ledger"
+            )
+        if columns >= _CURRENT_COLUMNS and "producer_stream" in tables:
+            return conn
+        copy = sqlite3.connect(":memory:")
+        copy.row_factory = sqlite3.Row
+        conn.backup(copy)
+        init_db(copy)
+        conn.close()
+        return copy
+    except sqlite3.Error as exc:
+        conn.close()
+        raise ledger_error(exc, "destination_unreadable") from exc
+    except ImportValidationError:
+        conn.close()
+        raise
+
+
+_FIRST_COLUMNS = {
+    "id", "ts", "type", "actor", "summary", "detail", "refs", "source", "metadata", "created_at",
+}
+_CURRENT_COLUMNS = _FIRST_COLUMNS | {"origin_stream_id", "origin_seq", "resolved_context", "stream_class"}
 
 
 def _migration_1(conn: sqlite3.Connection) -> None:
@@ -467,6 +509,8 @@ def _validate_import_batch(
             raise ImportValidationError(
                 "origin_discontinuity",
                 f"expected origin_seq {expected_seq}, got {event['origin_seq']}",
+                # Nothing but shards to read, and they lack part of the stream.
+                ledger_needed=stream is None,
             )
         stream_id = str(event["origin_stream_id"])
         expected_seq += 1
@@ -494,7 +538,7 @@ def validate_import_batch(
         return
     # The subsequent writer transaction revalidates to close the ordinary
     # local-writer race.
-    conn = _connect_read_only(db_path)
+    conn = _read_ledger(db_path)
     try:
         _validate_import_batch(conn, unique, accepted_missing_seqs)
     except sqlite3.Error as exc:
@@ -518,7 +562,7 @@ def index_only_events(
     if not db_path.exists():
         return []
     batch_ids = {event["id"] for event in _deduplicate_batch(events)}
-    conn = _connect_read_only(db_path)
+    conn = _read_ledger(db_path)
     try:
         rows = conn.execute(
             # origin_seq is selected because these events hold sequence numbers that
