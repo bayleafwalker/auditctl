@@ -9,15 +9,26 @@ import uuid
 from pathlib import Path
 from typing import Any, Iterable
 
-from .validation import canonical_json
+from .validation import canonical_json, observation_payload
 
 
 class ImportValidationError(ValueError):
     """A typed, fail-closed rejection of an NDJSON import batch."""
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, *, damaged: bool = False) -> None:
         self.code = code
+        self.damaged = damaged
         super().__init__(f"{code}: {message}")
+
+
+def ledger_error(exc: sqlite3.Error, code: str) -> ImportValidationError:
+    """Classify a SQLite failure, so that only a bad file is called damaged."""
+    primary = (getattr(exc, "sqlite_errorcode", None) or 0) & 0xFF
+    if primary in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+        code = "destination_busy"
+    # SQLITE_ERROR is a missing table, as in a ledger truncated to nothing.
+    damaged = primary in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB, sqlite3.SQLITE_ERROR)
+    return ImportValidationError(code, str(exc), damaged=damaged)
 
 
 def _connect_read_only(db_path: Path) -> sqlite3.Connection:
@@ -364,7 +375,6 @@ def _canonical_import_record(event: dict[str, Any]) -> str:
                 key: event[key]
                 for key in (
                     "event_id",
-                    "schema_version",
                     "record_class",
                     "origin_stream_id",
                     "origin_seq",
@@ -374,10 +384,13 @@ def _canonical_import_record(event: dict[str, Any]) -> str:
                     "basis_revision",
                     "correlation_id",
                     "causation_id",
-                    "payload",
                     "payload_sha256",
                 )
-            }
+            },
+            # As stored: an old line may spell the version, or a number in its
+            # payload copy, as another JSON type (see validate_event_object).
+            schema_version=int(event["schema_version"]),
+            payload=observation_payload(event),
         )
     return canonical_json(record)
 
@@ -407,7 +420,9 @@ def _validate_import_batch(
 ) -> list[dict[str, Any]]:
     """Validate the complete import before inserting a row or advancing an origin."""
     accepted_missing_seqs = accepted_missing_seqs or frozenset()
-    unique = _deduplicate_batch(events)
+    # Shards are read by day, but `add --ts` may record an earlier day later. The
+    # sequence is the order of writing, and every number is still required once.
+    unique = sorted(_deduplicate_batch(events), key=lambda event: event.get("origin_seq") or 0)
     existing: dict[str, dict[str, Any]] = {}
     for event in unique:
         row = conn.execute("SELECT * FROM audit_event WHERE id = ?", (event["id"],)).fetchone()
@@ -483,7 +498,7 @@ def validate_import_batch(
     try:
         _validate_import_batch(conn, unique, accepted_missing_seqs)
     except sqlite3.Error as exc:
-        raise ImportValidationError("destination_unreadable", str(exc)) from exc
+        raise ledger_error(exc, "destination_unreadable") from exc
     finally:
         conn.close()
 
@@ -512,7 +527,7 @@ def index_only_events(
             "SELECT id, ts, type, source, origin_seq FROM audit_event ORDER BY ts, id"
         ).fetchall()
     except sqlite3.Error as exc:
-        raise ImportValidationError("destination_unreadable", str(exc)) from exc
+        raise ledger_error(exc, "destination_unreadable") from exc
     finally:
         conn.close()
     return [dict(row) for row in rows if row["id"] not in batch_ids]
@@ -698,9 +713,4 @@ def replace_events(
         finally:
             conn.close()  # Rolls back anything not committed.
     except sqlite3.DatabaseError as exc:
-        busy = getattr(exc, "sqlite_errorcode", None) in (
-            sqlite3.SQLITE_BUSY,
-            sqlite3.SQLITE_LOCKED,
-        )
-        code = "destination_busy" if busy else "destination_unwritable"
-        raise ImportValidationError(code, str(exc)) from exc
+        raise ledger_error(exc, "destination_unwritable") from exc

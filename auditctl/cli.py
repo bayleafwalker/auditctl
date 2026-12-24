@@ -4,6 +4,7 @@ import json
 import hashlib
 import os
 import shlex
+import sqlite3
 from difflib import get_close_matches
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -749,8 +750,11 @@ _DAMAGED_LEDGER_HINT = (
 )
 _REBUILD_HINTS = {
     "backup_failed": "The backup beside the ledger could not be written. Nothing was changed.",
-    "destination_unreadable": _DAMAGED_LEDGER_HINT,
-    "destination_unwritable": _DAMAGED_LEDGER_HINT,
+    "destination_unreadable": "SQLite could not read the ledger. Nothing was changed.",
+    "destination_unwritable": (
+        "SQLite could not write the ledger or its backup, for example because the disk "
+        "is full or the file is read-only. Nothing was changed."
+    ),
 }
 
 
@@ -758,7 +762,9 @@ def _rebuild_rejection(exc: ImportInputError | db.ImportValidationError) -> clic
     message = f"rebuild rejected [{exc.code}]"
     if isinstance(exc, ImportInputError):
         message += f": {exc.location}"
-    if exc.code in _REBUILD_HINTS:
+    if getattr(exc, "damaged", False):
+        message += f"\n{_DAMAGED_LEDGER_HINT}"
+    elif exc.code in _REBUILD_HINTS:
         message += f"\n{_REBUILD_HINTS[exc.code]}"
     return click.ClickException(message)
 
@@ -836,6 +842,8 @@ def rebuild_cmd(from_ndjson, replace, dry_run, allow_index_only) -> None:
                 conn.close()
     except db.ImportValidationError as exc:
         raise _rebuild_rejection(exc) from exc
+    except sqlite3.DatabaseError as exc:
+        raise _rebuild_rejection(db.ledger_error(exc, "destination_unwritable")) from exc
     message = f"Rebuilt audit db from {len(input_paths)} shard(s): {imported} imported, {skipped} skipped."
     if index_only:
         message += f" {len(index_only)} index-only event(s) were discarded on request."

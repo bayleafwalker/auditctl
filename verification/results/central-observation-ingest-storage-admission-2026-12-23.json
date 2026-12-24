@@ -5,7 +5,7 @@
     "doc_id": "auditctl-vuoro-served-audit-alignment",
     "revision": "git:0751c6a77cacc5a2dd016705a5d2e9756a3216f2"
   },
-  "implementation_sha": "sha256:central-implementation-v1:6c9c53b373b1a40b1061c3bd279737460b131abea7d6610867b61acfb81070a8",
+  "implementation_sha": "sha256:central-implementation-v1:c4a1ed36984d5a3e4683089ec78f21e5406a72f6da41ed68474a5b536749253b",
   "depth": 2,
   "environment": {
     "backend": "disposable-local-postgresql",
@@ -19,7 +19,7 @@
   "execution": {
     "seed": null,
     "suite": "nix shell nixpkgs#postgresql --command uv run --frozen pytest -q (AUDITCTL_TEST_ATTRIBUTION_QUERY set)",
-    "passed": 563,
+    "passed": 585,
     "failed": 0,
     "skipped": 1,
     "skip_reason": "release wheel is built by the release workflow"

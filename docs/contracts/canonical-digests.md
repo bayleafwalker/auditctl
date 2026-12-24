@@ -48,7 +48,9 @@ A record with no envelope field is a legacy record. It has no payload or record
 digest, and none is invented for it. A partial envelope is refused, as are another
 schema version, a class outside `observation` and `decision`, a payload that is not
 exactly the event's `summary`, `detail`, `refs`, `source` and `metadata`, and a
-`payload_sha256` that does not match.
+`payload_sha256` that does not match. The local `rebuild` reader alone still reads
+lines from releases up to 0.2.0 in which the schema version or a number in the payload
+differs only by JSON type, such as `true` for `1`. It keeps the event's own value.
 
 A verifier also refuses duplicate keys, non-finite numbers, lone surrogates and
 trailing content. `source-preflight` does so. The local `rebuild` reader refuses

@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
 
 from auditctl import db
+from auditctl.central import prepare_observation
 from auditctl.cli import cli
 from auditctl.validation import validate_event_object, with_observation_envelope
 
@@ -347,19 +349,58 @@ def test_an_unaccepted_hole_is_still_a_discontinuity(repo_root: Path) -> None:
     assert "origin_discontinuity" in result.output
 
 
-@pytest.mark.parametrize("altered", [True, 1.0], ids=["true-for-1", "1.0-for-1"])
-def test_rebuild_rejects_a_payload_that_only_compares_equal_in_python(
-    repo_root: Path, tmp_path: Path, altered: object
-) -> None:
+# Release 0.2.0 compared these values in Python, where 1, 1.0 and True are equal.
+LOOSE_TYPES = {
+    "payload-true": {"payload": True},
+    "payload-1.0": {"payload": 1.0},
+    "schema-true": {"schema_version": True},
+    "schema-1.0": {"schema_version": 1.0},
+}
+
+
+def _enveloped(altered: dict) -> dict:
     event = with_observation_envelope(
         {**_base_event(event_id="ad:01HWXYZ0000000000000000001"), "metadata": {"n": 1}},
         origin_stream_id="40b89732-b2c7-4f60-98c2-199a960c2a20",
         origin_seq=1,
-        record_class="decision",
     )
-    event["payload"] = {**event["payload"], "metadata": {"n": altered}}
+    if "payload" in altered:
+        altered = {"payload": {**event["payload"], "metadata": {"n": altered["payload"]}}}
+    return {**event, **altered}
+
+
+@pytest.mark.parametrize("altered", LOOSE_TYPES.values(), ids=LOOSE_TYPES)
+def test_a_line_whose_copies_differ_only_by_number_type_stays_readable(
+    repo_root: Path, altered: dict
+) -> None:
+    shards = repo_root / "_artifacts" / "example-repo" / "audit"
+    shards.mkdir(parents=True)
+    shard = shards / "events-2026-04-26.ndjson"
+    line = json.dumps(_enveloped(altered)).encode() + b"\n"
+    shard.write_bytes(line)
+    runner = CliRunner()
+    add = ["add", "--type", "t", "--actor", "a", "--summary", "new", "--ts", "2026-04-27T09:00:00Z"]
+    assert (added := runner.invoke(cli, add)).exit_code == 0, added.output
+    for extra in ([], [], ["--replace"]):
+        rebuilt = runner.invoke(cli, ["rebuild", "--from-ndjson", str(shards), *extra])
+        assert rebuilt.exit_code == 0, rebuilt.output
+    conn = db.connect(repo_root / ".auditctl" / "auditctl.db")
+    try:
+        stored = {row["summary"]: row for row in db.query_events(conn, limit=None)}
+    finally:
+        conn.close()
+    # The index keeps the value that payload_sha256 names.
+    assert json.dumps(stored["Imported record"]) == json.dumps(
+        {key: _enveloped({})[key] for key in stored["Imported record"]}
+    )
+    assert shard.read_bytes() == line
+    with pytest.raises(ValueError):
+        prepare_observation(json.loads(line))
+
+
+def test_a_payload_with_another_value_is_refused(repo_root: Path, tmp_path: Path) -> None:
     source = tmp_path / "events-2026-04-26.ndjson"
-    source.write_text(json.dumps(event) + "\n")
+    source.write_text(json.dumps(_enveloped({"payload": 2})) + "\n")
     result = CliRunner().invoke(cli, ["rebuild", "--from-ndjson", str(source)])
     assert result.exit_code != 0
     assert "rebuild rejected [malformed_envelope]" in result.output
@@ -401,8 +442,6 @@ def test_old_record_forms_stay_readable_and_do_not_block_new_events(
     for extra in ([], ["--replace"]):
         rebuilt = runner.invoke(cli, ["rebuild", "--from-ndjson", str(shards), *extra])
         assert rebuilt.exit_code == 0, rebuilt.output
-    status = runner.invoke(cli, ["status", "--json"])
-    assert status.exit_code == 0, status.output
     conn = db.connect(repo_root / ".auditctl" / "auditctl.db")
     try:
         stored = {row["summary"]: row for row in db.query_events(conn, limit=None)}
@@ -470,3 +509,130 @@ def test_a_damaged_ledger_can_be_moved_aside_as_the_error_says(
     rebuilt = runner.invoke(cli, argv)
     assert rebuilt.exit_code == 0, rebuilt.output
     assert "1 imported" in rebuilt.output
+
+
+@pytest.mark.parametrize("ts", [form["ts"] for form in OLD_FORMS.values() if "ts" in form])
+def test_status_reads_an_old_timestamp_as_the_newest_event(repo_root: Path, ts: str) -> None:
+    shard = repo_root / "events-2026-04-26.ndjson"
+    shard.write_text(json.dumps({**_base_event(), "ts": ts}) + "\n")
+    runner = CliRunner()
+    assert runner.invoke(cli, ["rebuild", "--from-ndjson", str(shard)]).exit_code == 0
+    text, as_json = (runner.invoke(cli, ["status", *extra]) for extra in ([], ["--json"]))
+    assert text.exit_code == as_json.exit_code == 0, (text.exception, as_json.exception)
+    assert f"({ts})" in text.output
+    newest = json.loads(as_json.output)["newest_event"]
+    assert newest["ts"] == ts
+    day = datetime(2026, 4, 26, 0 if ts == "2026-04-26Z" else 12, tzinfo=timezone.utc)
+    age = (datetime.now(timezone.utc) - day).total_seconds()
+    assert age - 60 < newest["age_seconds"] <= age
+
+
+def _add(runner: CliRunner, day: str) -> None:
+    added = runner.invoke(
+        cli, ["add", "--type", "t", "--actor", "a", "--summary", day, "--ts", f"{day}T09:00:00Z"]
+    )
+    assert added.exit_code == 0, added.output
+
+
+def test_backdated_events_rebuild_from_nothing(repo_root: Path) -> None:
+    runner = CliRunner()
+    for day in ("2026-04-28", "2026-04-26", "2026-04-27", "2026-04-26"):
+        _add(runner, day)
+    ledger = repo_root / ".auditctl" / "auditctl.db"
+    shards = repo_root / "_artifacts/example-repo/audit"
+    before = _state(ledger)
+    for argv in ([], ["--replace"]):
+        ledger.unlink()
+        rebuilt = runner.invoke(cli, ["rebuild", "--from-ndjson", str(shards), *argv])
+        assert rebuilt.exit_code == 0, rebuilt.output
+        assert _state(ledger) == before
+    _add(runner, "2026-04-25")
+    assert _state(ledger)[1] == 6
+
+
+@pytest.mark.parametrize("fault", ["gap", "same-sequence", "other-stream"])
+def test_backdated_events_do_not_hide_a_sequence_fault(repo_root: Path, fault: str) -> None:
+    runner = CliRunner()
+    for day in ("2026-04-28", "2026-04-26", "2026-04-27"):
+        _add(runner, day)
+    shards = repo_root / "_artifacts/example-repo/audit"
+    shard = shards / "events-2026-04-26.ndjson"
+    event = json.loads(shard.read_text())
+    changed = {
+        "gap": {"origin_seq": 4},
+        "same-sequence": {"origin_seq": 1},
+        "other-stream": {"origin_stream_id": "40b89732-b2c7-4f60-98c2-199a960c2a20"},
+    }[fault]
+    shard.write_text(json.dumps({**event, **changed}) + "\n")
+    (repo_root / ".auditctl" / "auditctl.db").unlink()
+    result = runner.invoke(cli, ["rebuild", "--from-ndjson", str(shards)])
+    assert result.exit_code != 0
+    assert "rebuild rejected [origin_discontinuity]" in result.output
+
+
+def _state(ledger: Path) -> tuple[list, int]:
+    conn = db.connect(ledger)
+    try:
+        rows = db.query_events(conn, limit=None)
+        return rows, conn.execute("SELECT next_origin_seq FROM producer_stream").fetchone()[0]
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("mode", [[], ["--replace"]], ids=["import", "replace"])
+def test_a_full_disk_is_not_reported_as_a_damaged_ledger(
+    repo_root: Path, monkeypatch: pytest.MonkeyPatch, mode: list[str]
+) -> None:
+    runner = CliRunner()
+    _add(runner, "2026-04-26")
+    ledger = repo_root / ".auditctl" / "auditctl.db"
+    shards = repo_root / "_artifacts/example-repo/audit"
+    before = _state(ledger)
+    [event] = before[0]
+    with (shards / "events-2026-04-26.ndjson").open("a") as handle:
+        for seq in range(2, 12):
+            body = {**event, "id": f"ad:01HWXYZ00000000000000000{seq:02}", "summary": "x" * 9000}
+            handle.write(json.dumps(with_observation_envelope(
+                body, origin_stream_id=event["origin_stream_id"], origin_seq=seq)) + "\n")
+    connect = db.connect
+
+    def nearly_full(path: Path):
+        conn = connect(path)
+        conn.execute(f"PRAGMA max_page_count = {conn.execute('PRAGMA page_count').fetchone()[0]}")
+        return conn
+
+    monkeypatch.setattr(db, "connect", nearly_full)
+    result = runner.invoke(cli, ["rebuild", "--from-ndjson", str(shards), *mode])
+    monkeypatch.undo()
+    assert result.exit_code != 0
+    assert "rebuild rejected [destination_unwritable]" in result.output
+    assert "disk is full" in result.output
+    assert "damaged" not in result.output
+    assert _state(ledger) == before
+
+
+def test_an_integer_too_long_for_python_is_located(repo_root: Path) -> None:
+    runner = CliRunner()
+    _add(runner, "2026-04-26")
+    shards = repo_root / "_artifacts/example-repo/audit"
+    shard = shards / "events-2026-04-26.ndjson"
+    line = json.dumps({**_base_event(), "metadata": {"n": 7}}).replace("7}", "7" * 4301 + "}")
+    with shard.open("a") as handle:
+        handle.write(line + "\n")
+    result = runner.invoke(cli, ["rebuild", "--from-ndjson", str(shards)])
+    assert result.exit_code != 0
+    assert f"rebuild rejected [corrupt_shard]: {shard}, line 2" in result.output
+
+
+def test_an_emptied_ledger_file_gets_the_damaged_ledger_advice(repo_root: Path) -> None:
+    runner = CliRunner()
+    _add(runner, "2026-04-26")
+    ledger = repo_root / ".auditctl" / "auditctl.db"
+    ledger.write_bytes(b"")
+    argv = ["rebuild", "--from-ndjson", str(repo_root / "_artifacts/example-repo/audit")]
+    refused = runner.invoke(cli, argv)
+    assert refused.exit_code != 0
+    assert "rebuild rejected [destination_unreadable]" in refused.output
+    assert "move it and any -wal and -shm files" in refused.output
+    ledger.unlink()
+    assert runner.invoke(cli, argv).exit_code == 0

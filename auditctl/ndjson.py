@@ -97,7 +97,8 @@ def read_events(paths: list[Path]) -> Iterator[dict]:
                     try:
                         stripped.encode("utf-8")
                         raw = json.loads(stripped)
-                    except (UnicodeEncodeError, json.JSONDecodeError, RecursionError) as exc:
+                    except (ValueError, RecursionError) as exc:
+                        # ValueError also covers an integer longer than Python reads.
                         raise ImportInputError("corrupt_shard", path, number) from exc
                     try:
                         event = validate_event_object(raw)

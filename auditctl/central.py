@@ -110,7 +110,7 @@ def prepare_observation(event: dict[str, Any]) -> PreparedObservation:
             "central audit ingestion accepts these record classes only: "
             + ", ".join(RECORD_CLASSES)
         )
-    if event.get("schema_version") != 1:
+    if type(event.get("schema_version")) is not int or event["schema_version"] != 1:
         raise ValueError(
             "central audit ingestion supports observation schema version 1"
         )

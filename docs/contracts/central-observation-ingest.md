@@ -63,7 +63,10 @@ For one `origin_stream_id`:
    A record with an old timestamp or event id spelling (see
    [canonical-digests.md](canonical-digests.md)) is also refused, because PostgreSQL
    would read some of those timestamps as another instant. A record admitted by an
-   earlier release keeps its receipt on retry.
+   earlier release keeps its receipt on retry, with one exception: releases up to
+   0.2.0 admitted a `schema_version` written as `true` or `1.0`. Such a record is now
+   refused as invalid before the retry check, so a retry gets an error instead of the
+   receipt. Receipt lookup by event ID still returns it.
    Its stream cannot advance past that record; the authored line remains the
    evidence. Refusals describe the problem without quoting record content.
 

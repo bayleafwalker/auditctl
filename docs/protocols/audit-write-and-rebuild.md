@@ -99,15 +99,26 @@ leave an unused `auditctl.db.partial-*` file, or a backup of a ledger that was n
 replaced. A symlinked ledger is followed, and its backup is written beside the real
 file. Source shards are never rewritten.
 
-If the ledger file is damaged, `--replace` can stop with `destination_unreadable` or
-`destination_unwritable` and change nothing. Stop the writers, move the file and any
+If the ledger file is damaged, `rebuild` can stop with `destination_unreadable` or
+`destination_unwritable`, say so, and change nothing. Stop the writers, move the file and any
 `-wal` and `-shm` files beside it to another directory, and run `rebuild` again.
 Coverage can then no longer be compared with the old index: rows that no shard
 carries exist only in the moved files. `backup_failed` means the backup could not be
-written, for example on a filesystem without hard links; nothing is changed.
+written, for example on a filesystem without hard links; nothing is changed. The two
+`destination_` codes without the advice about damage mean that SQLite could not read
+or write for another reason, such as a full disk or missing permissions. Remove that
+cause and run the command again; moving the file aside does not help.
 
-Every record form that an earlier release admitted stays readable. An unreadable
-shard line is reported by file and line number, never by its content.
+Events are checked and imported in `origin_seq` order, not in shard order, because
+`add --ts` with an earlier day writes a later number to an earlier shard. A gap, a
+reused number or a second stream is still refused.
+
+Every record form that an earlier release admitted stays readable. This includes a
+line whose `schema_version`, or a number in its `payload` copy, has another JSON type
+than it should (`true` or `1.0` for `1`): the index keeps the value in the event's own
+fields, which is the one `payload_sha256` covers. `source-preflight` and central
+ingest refuse such a line. An unreadable shard line is reported by file and line
+number, never by its content.
 
 Preflight reads committed rows from a write-ahead log left by a killed writer, so
 they count as index-only events instead of disappearing.

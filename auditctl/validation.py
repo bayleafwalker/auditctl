@@ -4,7 +4,7 @@ import json
 import hashlib
 import re
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 VALID_REF_PREFIXES = ("wi:", "ka:", "ad:", "sha:", "pr:", "sprint:", "capsule:", "baseline:")
@@ -148,7 +148,9 @@ def validate_recorded_timestamp(value: str) -> str:
 
 def parse_timestamp(value: str) -> datetime:
     """Parse a recorded UTC timestamp, including optional fractional seconds."""
-    return datetime.fromisoformat(validate_recorded_timestamp(value)[:-1] + "+00:00")
+    parsed = datetime.fromisoformat(validate_recorded_timestamp(value)[:-1] + "+00:00")
+    # In a date without a time Python reads the "+" as the separator, not an offset.
+    return parsed.replace(tzinfo=timezone.utc)
 
 
 def validate_event_id(value: str) -> str:
@@ -427,7 +429,11 @@ def validate_event_object(event: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("event_type must match the audit event type")
         if event["occurred_at"] != event["ts"]:
             raise ValueError("occurred_at must match the audit timestamp")
-        if type(event["schema_version"]) is not int or event["schema_version"] != 1:
+        # This and the payload comparison are Python equality, in which 1, 1.0 and
+        # True are equal, because releases up to 0.2.0 admitted such lines. The
+        # digest covers the event's own fields, and the index keeps those.
+        # prepare_observation is exact.
+        if event["schema_version"] != 1:
             raise ValueError("schema_version must be 1")
         if event["record_class"] not in RECORD_CLASSES:
             raise ValueError(f"record_class must be one of: {', '.join(RECORD_CLASSES)}")
@@ -447,13 +453,11 @@ def validate_event_object(event: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(event["payload_sha256"], str) or not SHA256_RE.match(event["payload_sha256"]):
             raise ValueError("payload_sha256 must be a lowercase SHA-256 digest")
         expected_payload = observation_payload(event)
-        expected_json = canonical_payload_json(expected_payload)
-        # Compared in canonical form: Python treats 1, 1.0 and True as equal, so an
-        # object comparison would accept a payload whose own bytes do not hash to
-        # the digest checked below.
-        if canonical_payload_json(event["payload"]) != expected_json:
+        if event["payload"] != expected_payload:
             raise ValueError("payload does not match the canonical audit payload mapping")
-        expected_digest = hashlib.sha256(expected_json.encode("utf-8")).hexdigest()
+        expected_digest = hashlib.sha256(
+            canonical_payload_json(expected_payload).encode("utf-8")
+        ).hexdigest()
         if event["payload_sha256"] != expected_digest:
             raise ValueError("payload_sha256 does not match the canonical audit payload")
     return event
