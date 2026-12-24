@@ -18,7 +18,7 @@ auditctl-central-schema = "auditctl.central_schema:main"
 
 [project.optional-dependencies]
 central = ["psycopg[binary]>=3.2,<4"]
-dev = ["pytest>=8", "psycopg[binary]>=3.2,<4"]
+dev = ["pytest>=8", "jsonschema>=4.26", "psycopg[binary]>=3.2,<4"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -27,4 +27,11 @@ testpaths = ["tests"]
 include = ["auditctl*"]
 
 [tool.setuptools.package-data]
+# The generated SDK sources stay in the repository; nothing here imports them.
+"auditctl" = [
+    "evidence_contract/integrity.json",
+    "evidence_contract/operation-manifest.json",
+    "evidence_contract/openapi/*.json",
+    "evidence_contract/schema/*.json",
+]
 "auditctl.central_migrations" = ["versions/*.sql"]

@@ -1,0 +1,159 @@
+"""Old and new records, read by the decoder that their own version selects."""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+
+from auditctl import contract
+from auditctl.cli import cli
+from auditctl.records import RecordRefused, decode_line
+from auditctl.validation import with_observation_envelope
+
+ROOT = Path(__file__).parents[1]
+VECTORS = json.loads((ROOT / "verification/vectors/auditctl-central-v1.json").read_text(encoding="utf-8"))
+SECRET = "FAKE-CREDENTIAL-planted-by-a-test"
+CONTEXT = {
+    "repo_id": "r", "repo_root": "/r", "artifacts_root": "/r", "published_from": "/r",
+    "resolution_source": "git",
+}
+
+
+def _event(**changed) -> dict:
+    return {
+        "id": "ad:00000000000000000000000001", "ts": "2026-07-21T12:00:00Z", "type": "t", "actor": "a",
+        "summary": "s", "detail": None, "refs": [], "source": "x", "metadata": {"n": 1},
+        "created_at": "2026-07-21T12:00:01Z", **changed,
+    }
+
+
+def _enveloped(base: dict | None = None, *, decision: bool = False, **changed) -> dict:
+    return {
+        **with_observation_envelope(
+            base or _event(), origin_stream_id="40b89732-b2c7-4f60-98c2-199a960c2a20", origin_seq=1,
+            record_class="decision" if decision else "observation",
+        ),
+        **changed,
+    }
+
+
+def _line(event) -> bytes:
+    return json.dumps(event).encode() + b"\n"
+
+
+OLD = {
+    "ts-without-seconds": {"ts": "2026-07-21T12:00Z"},
+    "ts-with-space": {"ts": "2026-07-21 12:00:00Z"},
+    "ts-date-only": {"ts": "2026-07-21Z"},
+    "id-with-newline": {"id": "ad:00000000000000000000000001\n"},
+    "no-detail": {},
+    "context-of-five": {"resolved_context": CONTEXT},
+    "context-of-six": {"resolved_context": {**CONTEXT, "stream_class": "fixture"}},
+    "unknown-field": {"later_field": {"keep": [1, 1.0, True]}},
+}
+
+
+@pytest.mark.parametrize("enveloped", [False, True], ids=["v0", "v1"])
+@pytest.mark.parametrize("name", OLD)
+def test_each_historical_form_decodes_with_its_retained_schema(name: str, enveloped: bool) -> None:
+    event = _event(**OLD[name])
+    if enveloped:
+        event = _enveloped(event)
+    if name == "no-detail":
+        del event["detail"]
+    raw = _line(event)
+    record = decode_line(raw)
+    assert record.form == ("auditctl-event/v1" if enveloped else "auditctl-event/v0")
+    assert record.schema == ("RecordedEventV1" if enveloped else "RecordedEventV0")
+    assert record.schema in contract.DEFINITIONS
+    assert json.dumps(record.event) == json.dumps(event)
+    assert record.raw_line_sha256 == hashlib.sha256(raw).hexdigest()
+    assert record.record_class == ("observation" if enveloped else None)
+    assert (record.record_sha256 is not None) is enveloped
+
+
+@pytest.mark.parametrize("altered", [{"schema_version": True}, {"schema_version": 1.0}, "payload"], ids=str)
+def test_old_lines_with_another_number_type_decode_without_a_record_digest(altered) -> None:
+    event = _enveloped()
+    event = {**event, "payload": {**event["payload"], "metadata": {"n": True}}} if altered == "payload" else {**event, **altered}
+    record = decode_line(_line(event))
+    assert json.dumps(record.event) == json.dumps(event)
+    assert record.record_sha256 is None and record.record_digest_problem
+
+
+def test_a_decision_stays_a_decision() -> None:
+    record = decode_line(_line(_enveloped(decision=True)))
+    assert record.record_class == "decision"
+
+
+@pytest.mark.parametrize("item", VECTORS["records"], ids=lambda item: item["name"])
+def test_every_golden_record_decodes_to_its_frozen_digests(item: dict) -> None:
+    record = decode_line(item["line"].encode() + b"\n")
+    assert record.raw_line_sha256 == item["raw_line_sha256"]
+    assert record.record_sha256 == item["record_sha256"]
+
+
+@pytest.mark.parametrize(
+    "version, named",
+    [(2, "schema_version 2"), (0, "schema_version 0"), (-1, "schema_version -1"), (1.5, "schema_version of type float"),
+     (False, "schema_version of type bool"), ("1", "schema_version of type str"), (None, "schema_version of type NoneType"),
+     (SECRET, "schema_version of type str"), ([SECRET], "schema_version of type list"),
+     (10**60, "schema_version of 61 digits")],
+    ids=lambda value: str(value)[:12],
+)
+def test_an_unknown_version_is_refused_by_name_and_not_guessed(version, named: str) -> None:
+    # Everything else about the record is a valid version 1, so only a guess could accept it.
+    with pytest.raises(RecordRefused) as refused:
+        decode_line(_line(_enveloped(schema_version=version)))
+    assert refused.value.code == "unknown_version"
+    assert str(refused.value) == f"unknown_version: {named}"
+
+
+@pytest.mark.parametrize(
+    "raw, code",
+    [
+        (b"{", "not_json"), (b"[]\n", "not_json"), (b"\xff\n", "not_json"), (b"\n", "not_json"),
+        (b'{"id":1,"id":2}\n', "not_json"), (b'{"a":NaN}\n', "not_json"),
+        (_line({k: v for k, v in _enveloped().items() if k != "schema_version"}), "incomplete_envelope"),
+        (_line({**_event(), "origin_seq": 1}), "incomplete_envelope"),
+        (_line(_enveloped(payload_sha256="0" * 64)), "invalid_record"),
+        (_line(_enveloped(record_class="command")), "invalid_record"),
+        (_line(_event(ts=SECRET)), "invalid_record"),
+        (_line(_event(resolved_context={"repo_id": "r"})), "invalid_record"),
+        (_line(_enveloped()) * 2, "not_json"),
+    ],
+    ids=lambda value: value if isinstance(value, str) else "",
+)
+def test_a_damaged_record_is_refused_without_quoting_it(raw: bytes, code: str) -> None:
+    with pytest.raises(RecordRefused) as refused:
+        decode_line(raw)
+    assert refused.value.code == code
+    assert SECRET not in str(refused.value)
+
+
+def test_a_number_too_long_for_python_is_refused() -> None:
+    raw = _line(_event(metadata={"n": 7})).replace(b"7}", b"7" * 5000 + b"}")
+    with pytest.raises(RecordRefused, match="not_json"):
+        decode_line(raw)
+
+
+def test_every_line_committed_in_this_repository_decodes() -> None:
+    shards = sorted((ROOT / "_artifacts/auditctl/audit").glob("events-*.ndjson"))
+    lines = [line for shard in shards for line in shard.read_bytes().splitlines(keepends=True)]
+    assert lines
+    for line in lines:
+        record = decode_line(line)
+        assert record.form == "auditctl-event/v1" and record.record_sha256
+
+
+def test_a_new_event_is_a_published_event(repo_root: Path) -> None:
+    added = CliRunner().invoke(cli, ["add", "--type", "t", "--actor", "a", "--summary", "s",
+                                     "--ref", "wi:1", "--metadata", '{"n": 1.0}'])
+    assert added.exit_code == 0, added.output
+    [shard] = (repo_root / "_artifacts/example-repo/audit").iterdir()
+    record = decode_line(shard.read_bytes())
+    contract.check("PublishedEvent", record.event)
+    contract.check("SubmitRequest", {"observation": record.event})

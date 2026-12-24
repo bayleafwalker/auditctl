@@ -1,0 +1,52 @@
+{
+  "contractVersion": "1.0.0",
+  "exposures": {
+    "submitObservation": "internal",
+    "lookupReceipt": "internal",
+    "listObservations": "internal",
+    "streamStatus": "internal",
+    "schemaCompatibility": "internal"
+  },
+  "byteBounds": {
+    "submitObservation": {
+      "requestMaxBytes": 131072,
+      "responseMaxBytes": {
+        "200": 4096,
+        "400": 4096,
+        "409": 4096,
+        "422": 4096,
+        "503": 4096
+      }
+    },
+    "lookupReceipt": {
+      "requestMaxBytes": 4096,
+      "responseMaxBytes": {
+        "200": 4096,
+        "422": 4096,
+        "503": 4096
+      }
+    },
+    "listObservations": {
+      "requestMaxBytes": 4096,
+      "responseMaxBytes": {
+        "200": 4194304,
+        "422": 4096,
+        "503": 4096
+      }
+    },
+    "streamStatus": {
+      "requestMaxBytes": 4096,
+      "responseMaxBytes": {
+        "200": 4096,
+        "422": 4096,
+        "503": 4096
+      }
+    },
+    "schemaCompatibility": {
+      "requestMaxBytes": 4096,
+      "responseMaxBytes": {
+        "200": 4096
+      }
+    }
+  }
+}

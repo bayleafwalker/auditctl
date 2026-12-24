@@ -1,0 +1,13 @@
+[extend]
+useDefault = true
+
+# The generator's inventory maps file names to SHA-256 digests, and some names
+# contain "key", "auth" or "api". tests/test_contract.py recomputes every digest.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "File digests in the generated contract inventory"
+condition = "AND"
+regexTarget = "match"
+paths = ['''(^|/)auditctl/evidence_contract/(clients/python/[a-z0-9_]+/data/)?integrity\.json$''']
+regexes = ['''^[A-Za-z0-9_.]+\.(json|py|ts)":"[0-9a-f]{64}"?$''']
