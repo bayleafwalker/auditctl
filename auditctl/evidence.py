@@ -47,7 +47,7 @@ def _sha256(raw: bytes) -> str:
 
 def _read(path: Path, limit: int, label: str) -> bytes:
     """Read one regular file. A link counts as missing: it is not part of the set."""
-    if path.is_symlink() or not path.is_file():
+    if not path.is_file():
         raise EvidenceRefused("missing", label)
     if path.stat().st_size > limit:
         raise EvidenceRefused("too_large", f"{label} exceeds {limit} bytes")

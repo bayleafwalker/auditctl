@@ -162,6 +162,9 @@ def test_the_manifest_holds_no_content_and_no_path(tmp_path: Path) -> None:
 def test_what_is_absent_is_named_and_not_counted_as_nothing(tmp_path: Path) -> None:
     folder, digest = _export(tmp_path, [_event(3, cites=[CITED]), _event(7)], artifacts=[])
     manifest = verify_export(folder, digest, scope=SCOPE, now=NOW)
+    # Also without a single reference whose scope could be compared.
+    with pytest.raises(EvidenceRefused, match="^unauthorized"):
+        verify_export(folder, digest, scope=OTHER, now=NOW)
     assert manifest["unresolved_artifacts"] == [CITED]
     assert manifest["stream_gaps"] == [
         {"origin_stream_id": STREAM, "after": 0, "before": 3},

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
@@ -13,7 +14,7 @@ from uuid import UUID
 
 import pytest
 
-from auditctl.central import IngestGapError, IngestReceipt
+from auditctl.central import IngestGapError, IngestReceipt, StreamStatus
 from auditctl.validation import with_observation_envelope
 from auditctl.vuoro_adapter import (
     READ_AUTHORITY,
@@ -336,3 +337,16 @@ def test_an_oversized_submission_is_refused_with_its_limit() -> None:
     with pytest.raises(_Rejected, match="exceeds 131072 bytes") as refused:
         adapter.submit_observation(submission, SimpleNamespace(idempotency_key="k"))
     assert (refused.value.code, refused.value.http_status) == ("audit-observation-invalid", 422)
+
+
+@pytest.mark.parametrize("highest, state", [(0, "unknown"), (4, "received")])
+def test_an_unseen_stream_is_unknown_and_not_empty(monkeypatch, highest: int, state: str) -> None:
+    stream = "40b89732-b2c7-4f60-98c2-199a960c2a20"
+    monkeypatch.setattr(
+        "auditctl.vuoro_adapter.get_stream_status",
+        lambda *_args, **_kwargs: StreamStatus(stream, highest, highest + 1),
+    )
+    status = VuoroAuditAdapter(connection_factory=lambda: nullcontext(object())).stream_status(
+        {"origin_stream_id": stream}, None
+    )
+    assert (status["state"], status["missing_observations"]) == (state, "unknown")

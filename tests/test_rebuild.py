@@ -737,3 +737,10 @@ def test_a_gap_beside_an_existing_ledger_does_not_mention_moving_it(repo_root: P
     refused = runner.invoke(cli, ["rebuild", "--from-ndjson", str(shards)])
     assert "rebuild rejected [origin_discontinuity]" in refused.output
     assert "put it back" not in refused.output
+
+
+def test_a_failed_statement_is_not_called_damage() -> None:
+    conn = sqlite3.connect(":memory:")
+    with pytest.raises(sqlite3.Error) as failed:
+        conn.execute("SELECT origin_seq FROM audit_event")
+    assert not db.ledger_error(failed.value, "destination_unreadable").damaged
