@@ -4,7 +4,7 @@ import hashlib
 import json
 import uuid
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from .central_schema import require_runtime_compatibility
@@ -173,6 +173,9 @@ def prepare_observation(event: dict[str, Any]) -> PreparedObservation:
 
 def _iso(value: Any) -> str:
     if isinstance(value, datetime):
+        # The driver gives an instant in the time zone of the database session.
+        if value.tzinfo is not None:
+            value = value.astimezone(timezone.utc)
         return value.isoformat().replace("+00:00", "Z")
     return str(value)
 
