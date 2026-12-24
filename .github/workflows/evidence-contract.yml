@@ -1,0 +1,55 @@
+name: Evidence contract
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  typescript-vectors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node verification/vectors/ts/main.ts verification/vectors/auditctl-central-v1.json
+  generated-contract:
+    # Fails when auditctl/evidence_contract is not what contracts/evidence generates.
+    # The toolchain steps are those of Vuoro's contracts-production-toolchain workflow.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: bayleafwalker/vuoro
+          ref: c13b3654fd1834fd5021cccfdb80d185a8f09648
+          path: vuoro
+      - uses: astral-sh/setup-uv@v8.3.2
+        with:
+          version: "0.13.1"
+      - uses: cachix/install-nix-action@3c6342b75005b9cc7c7d4069c3e9179247c89012 # v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Restore the locked toolchain
+        working-directory: vuoro
+        run: |
+          archive="$RUNNER_TEMP/python.tar.gz"
+          curl --fail --location --silent --show-error --output "$archive" \
+            'https://github.com/astral-sh/python-build-standalone/releases/download/20261001/cpython-3.13.16%2B20261001-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz'
+          echo "ffcb50e716789d1a6e1db5e745d4d194ac8ed9b015ccf5eabcaccb179a25e4a8  $archive" | sha256sum --check
+          mkdir "$RUNNER_TEMP/qualified-python"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/qualified-python"
+          python="$RUNNER_TEMP/qualified-python/python/bin/python3.13"
+          nix develop ./tools/contracts/toolchain --command \
+            npm ci --prefix tools/contracts --ignore-scripts --no-audit --no-fund
+          uv sync --project tools/contracts --python "$python" --locked --no-install-project
+          uv sync --python "$python" --all-packages --all-extras --locked
+      - name: Check the committed bundle against its source
+        run: bash contracts/generate.sh vuoro
+      - name: Check the supported releases
+        # Remove --first-release when support.json lists 1.0.0.
+        run: |
+          PYTHONPATH=vuoro/packages/vuoro-contracts/src vuoro/.venv/bin/python \
+            vuoro/scripts/contracts/compatibility.py --support contracts/support.json \
+            --candidate auditctl/evidence_contract --first-release

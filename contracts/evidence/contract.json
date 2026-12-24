@@ -45,7 +45,8 @@
     "schemaCompatibility": {
       "requestMaxBytes": 4096,
       "responseMaxBytes": {
-        "200": 4096
+        "200": 4096,
+        "503": 4096
       }
     }
   }

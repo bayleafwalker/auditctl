@@ -6,9 +6,9 @@ import httpx
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.invalid_stream_query import InvalidStreamQuery
-from ...models.schema_incompatible import SchemaIncompatible
 from ...models.stream_query import StreamQuery
 from ...models.stream_status import StreamStatus
+from ...models.unavailable import Unavailable
 from ...types import Response
 
 
@@ -33,7 +33,7 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> InvalidStreamQuery | SchemaIncompatible | StreamStatus | None:
+) -> InvalidStreamQuery | StreamStatus | Unavailable | None:
     if response.status_code == 200:
         response_200 = StreamStatus.from_dict(response.json())
 
@@ -45,7 +45,7 @@ def _parse_response(
         return response_422
 
     if response.status_code == 503:
-        response_503 = SchemaIncompatible.from_dict(response.json())
+        response_503 = Unavailable.from_dict(response.json())
 
         return response_503
 
@@ -57,7 +57,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[InvalidStreamQuery | SchemaIncompatible | StreamStatus]:
+) -> Response[InvalidStreamQuery | StreamStatus | Unavailable]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -70,7 +70,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: StreamQuery,
-) -> Response[InvalidStreamQuery | SchemaIncompatible | StreamStatus]:
+) -> Response[InvalidStreamQuery | StreamStatus | Unavailable]:
     """
     Args:
         body (StreamQuery):
@@ -80,7 +80,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[InvalidStreamQuery | SchemaIncompatible | StreamStatus]
+        Response[InvalidStreamQuery | StreamStatus | Unavailable]
     """
 
     kwargs = _get_kwargs(
@@ -98,7 +98,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: StreamQuery,
-) -> InvalidStreamQuery | SchemaIncompatible | StreamStatus | None:
+) -> InvalidStreamQuery | StreamStatus | Unavailable | None:
     """
     Args:
         body (StreamQuery):
@@ -108,7 +108,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        InvalidStreamQuery | SchemaIncompatible | StreamStatus
+        InvalidStreamQuery | StreamStatus | Unavailable
     """
 
     return sync_detailed(
@@ -121,7 +121,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: StreamQuery,
-) -> Response[InvalidStreamQuery | SchemaIncompatible | StreamStatus]:
+) -> Response[InvalidStreamQuery | StreamStatus | Unavailable]:
     """
     Args:
         body (StreamQuery):
@@ -131,7 +131,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[InvalidStreamQuery | SchemaIncompatible | StreamStatus]
+        Response[InvalidStreamQuery | StreamStatus | Unavailable]
     """
 
     kwargs = _get_kwargs(
@@ -147,7 +147,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: StreamQuery,
-) -> InvalidStreamQuery | SchemaIncompatible | StreamStatus | None:
+) -> InvalidStreamQuery | StreamStatus | Unavailable | None:
     """
     Args:
         body (StreamQuery):
@@ -157,7 +157,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        InvalidStreamQuery | SchemaIncompatible | StreamStatus
+        InvalidStreamQuery | StreamStatus | Unavailable
     """
 
     return (

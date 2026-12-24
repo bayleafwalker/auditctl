@@ -38,8 +38,6 @@ from .recorded_event_v1 import RecordedEventV1
 from .recorded_event_v1_schema_version_type_0 import RecordedEventV1SchemaVersionType0
 from .resolved_context import ResolvedContext
 from .resolved_context_stream_class import ResolvedContextStreamClass
-from .schema_incompatible import SchemaIncompatible
-from .schema_incompatible_code import SchemaIncompatibleCode
 from .stream_gap import StreamGap
 from .stream_query import StreamQuery
 from .stream_status import StreamStatus
@@ -50,6 +48,8 @@ from .submit_request import SubmitRequest
 from .submit_result import SubmitResult
 from .submitted_event import SubmittedEvent
 from .submitted_event_schema_version import SubmittedEventSchemaVersion
+from .unavailable import Unavailable
+from .unavailable_code import UnavailableCode
 from .vuoro_contracts_identity_artifact_ref import VuoroContractsIdentityArtifactRef
 from .vuoro_contracts_identity_artifact_ref_kind import (
     VuoroContractsIdentityArtifactRefKind,
@@ -95,8 +95,6 @@ __all__ = (
     "RecordedEventV1SchemaVersionType0",
     "ResolvedContext",
     "ResolvedContextStreamClass",
-    "SchemaIncompatible",
-    "SchemaIncompatibleCode",
     "StreamGap",
     "StreamQuery",
     "StreamStatus",
@@ -107,6 +105,8 @@ __all__ = (
     "SubmitResult",
     "SubmittedEvent",
     "SubmittedEventSchemaVersion",
+    "Unavailable",
+    "UnavailableCode",
     "VuoroContractsIdentityArtifactRef",
     "VuoroContractsIdentityArtifactRefKind",
     "VuoroContractsIdentityScope",

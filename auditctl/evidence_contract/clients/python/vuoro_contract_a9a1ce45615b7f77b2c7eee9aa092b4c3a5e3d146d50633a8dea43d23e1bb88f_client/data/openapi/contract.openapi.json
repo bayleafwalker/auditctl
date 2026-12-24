@@ -36,7 +36,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SchemaIncompatible"
+                  "$ref": "#/components/schemas/Unavailable"
                 }
               }
             }
@@ -104,7 +104,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SchemaIncompatible"
+                  "$ref": "#/components/schemas/Unavailable"
                 }
               }
             }
@@ -152,7 +152,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SchemaIncompatible"
+                  "$ref": "#/components/schemas/Unavailable"
                 }
               }
             }
@@ -181,6 +181,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Compatibility"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
                 }
               }
             }
@@ -228,7 +238,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SchemaIncompatible"
+                  "$ref": "#/components/schemas/Unavailable"
                 }
               }
             }
@@ -1245,27 +1255,6 @@
         },
         "description": "How the writer resolved its ledger. Local provenance: no payload or record digest covers it."
       },
-      "SchemaIncompatible": {
-        "type": "object",
-        "required": [
-          "code",
-          "message"
-        ],
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "audit-schema-incompatible"
-            ]
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": {
-          "not": {}
-        }
-      },
       "StreamGap": {
         "type": "object",
         "required": [
@@ -1515,6 +1504,29 @@
       "Text": {
         "type": "string",
         "minLength": 1
+      },
+      "Unavailable": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "audit-schema-incompatible",
+              "audit-database-unavailable"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {
+          "not": {}
+        },
+        "description": "Try again later or repair the deployment. The request itself was not judged."
       },
       "Uuid": {
         "type": "string",

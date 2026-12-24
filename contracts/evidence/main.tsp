@@ -219,7 +219,7 @@ namespace AuditEvidence {
     reasons: string[];
   }
 
-  // Refusals. The message never quotes record content.
+  // Refusals. The message never quotes record content or what a database driver said.
   model KeyRequired { code: "audit-idempotency-key-required"; message: string; }
   model SubmitConflict {
     code: "audit-origin-sequence-gap" | "audit-observation-conflict";
@@ -229,7 +229,11 @@ namespace AuditEvidence {
   model InvalidReceiptQuery { code: "audit-receipt-lookup-invalid"; message: string; }
   model InvalidRead { code: "audit-read-invalid"; message: string; }
   model InvalidStreamQuery { code: "audit-stream-status-invalid"; message: string; }
-  model SchemaIncompatible { code: "audit-schema-incompatible"; message: string; }
+  /** Try again later or repair the deployment. The request itself was not judged. */
+  model Unavailable {
+    code: "audit-schema-incompatible" | "audit-database-unavailable";
+    message: string;
+  }
 
   @error model KeyRequiredResponse is JsonResponse<400, KeyRequired>;
   @error model SubmitConflictResponse is JsonResponse<409, SubmitConflict>;
@@ -237,7 +241,7 @@ namespace AuditEvidence {
   @error model InvalidReceiptQueryResponse is JsonResponse<422, InvalidReceiptQuery>;
   @error model InvalidReadResponse is JsonResponse<422, InvalidRead>;
   @error model InvalidStreamQueryResponse is JsonResponse<422, InvalidStreamQuery>;
-  @error model SchemaIncompatibleResponse is JsonResponse<503, SchemaIncompatible>;
+  @error model UnavailableResponse is JsonResponse<503, Unavailable>;
 
   /** Names an artifact by content address and size. It never carries the content. */
   model ArtifactReference {
@@ -278,20 +282,21 @@ namespace AuditEvidence {
   // envelope, under the catalog names in auditctl/vuoro_adapter.py.
   @route("/audit.observation.submit") @post
   op submitObservation(@body input: SubmitRequest): JsonResponse<200, SubmitResult>
-    | KeyRequiredResponse | SubmitConflictResponse | InvalidObservationResponse | SchemaIncompatibleResponse;
+    | KeyRequiredResponse | SubmitConflictResponse | InvalidObservationResponse | UnavailableResponse;
 
   @route("/audit.receipt.lookup") @post
   op lookupReceipt(@body input: ReceiptQuery): JsonResponse<200, ReceiptResult>
-    | InvalidReceiptQueryResponse | SchemaIncompatibleResponse;
+    | InvalidReceiptQueryResponse | UnavailableResponse;
 
   @route("/audit.observation.list") @post
   op listObservations(@body input: ObservationQuery): JsonResponse<200, ObservationPage>
-    | InvalidReadResponse | SchemaIncompatibleResponse;
+    | InvalidReadResponse | UnavailableResponse;
 
   @route("/audit.stream.status") @post
   op streamStatus(@body input: StreamQuery): JsonResponse<200, StreamStatus>
-    | InvalidStreamQueryResponse | SchemaIncompatibleResponse;
+    | InvalidStreamQueryResponse | UnavailableResponse;
 
   @route("/audit.schema.compatibility") @post
-  op schemaCompatibility(@body input: CompatibilityQuery): JsonResponse<200, Compatibility>;
+  op schemaCompatibility(@body input: CompatibilityQuery): JsonResponse<200, Compatibility>
+    | UnavailableResponse;
 }

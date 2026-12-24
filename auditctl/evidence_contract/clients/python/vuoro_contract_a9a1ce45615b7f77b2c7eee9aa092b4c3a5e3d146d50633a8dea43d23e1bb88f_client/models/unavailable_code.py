@@ -1,7 +1,8 @@
 from enum import StrEnum
 
 
-class SchemaIncompatibleCode(StrEnum):
+class UnavailableCode(StrEnum):
+    AUDIT_DATABASE_UNAVAILABLE = "audit-database-unavailable"
     AUDIT_SCHEMA_INCOMPATIBLE = "audit-schema-incompatible"
 
     def __str__(self) -> str:

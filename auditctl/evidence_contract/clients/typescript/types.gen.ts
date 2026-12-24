@@ -320,12 +320,6 @@ export type ResolvedContext = {
     [key: string]: unknown;
 };
 
-export type SchemaIncompatible = {
-    code: 'audit-schema-incompatible';
-    message: string;
-    [key: string]: unknown;
-};
-
 export type StreamGap = {
     origin_stream_id: Text;
     after: Count;
@@ -405,6 +399,15 @@ export type SubmittedEvent = {
 
 export type Text = string;
 
+/**
+ * Try again later or repair the deployment. The request itself was not judged.
+ */
+export type Unavailable = {
+    code: 'audit-schema-incompatible' | 'audit-database-unavailable';
+    message: string;
+    [key: string]: unknown;
+};
+
 export type Uuid = string;
 
 /**
@@ -468,7 +471,7 @@ export type ListObservationsErrors = {
     /**
      * Service unavailable.
      */
-    503: SchemaIncompatible;
+    503: Unavailable;
 };
 
 export type ListObservationsError = ListObservationsErrors[keyof ListObservationsErrors];
@@ -505,7 +508,7 @@ export type SubmitObservationErrors = {
     /**
      * Service unavailable.
      */
-    503: SchemaIncompatible;
+    503: Unavailable;
 };
 
 export type SubmitObservationError = SubmitObservationErrors[keyof SubmitObservationErrors];
@@ -534,7 +537,7 @@ export type LookupReceiptErrors = {
     /**
      * Service unavailable.
      */
-    503: SchemaIncompatible;
+    503: Unavailable;
 };
 
 export type LookupReceiptError = LookupReceiptErrors[keyof LookupReceiptErrors];
@@ -554,6 +557,15 @@ export type SchemaCompatibilityData = {
     query?: never;
     url: '/audit.schema.compatibility';
 };
+
+export type SchemaCompatibilityErrors = {
+    /**
+     * Service unavailable.
+     */
+    503: Unavailable;
+};
+
+export type SchemaCompatibilityError = SchemaCompatibilityErrors[keyof SchemaCompatibilityErrors];
 
 export type SchemaCompatibilityResponses = {
     /**
@@ -579,7 +591,7 @@ export type StreamStatusErrors = {
     /**
      * Service unavailable.
      */
-    503: SchemaIncompatible;
+    503: Unavailable;
 };
 
 export type StreamStatusError = StreamStatusErrors[keyof StreamStatusErrors];

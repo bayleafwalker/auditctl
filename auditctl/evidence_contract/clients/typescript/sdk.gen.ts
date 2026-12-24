@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ListObservationsData, ListObservationsErrors, ListObservationsResponses, LookupReceiptData, LookupReceiptErrors, LookupReceiptResponses, SchemaCompatibilityData, SchemaCompatibilityResponses, StreamStatusData, StreamStatusErrors, StreamStatusResponses, SubmitObservationData, SubmitObservationErrors, SubmitObservationResponses } from './types.gen';
+import type { ListObservationsData, ListObservationsErrors, ListObservationsResponses, LookupReceiptData, LookupReceiptErrors, LookupReceiptResponses, SchemaCompatibilityData, SchemaCompatibilityErrors, SchemaCompatibilityResponses, StreamStatusData, StreamStatusErrors, StreamStatusResponses, SubmitObservationData, SubmitObservationErrors, SubmitObservationResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -45,7 +45,7 @@ export const lookupReceipt = <ThrowOnError extends boolean = false>(options: Opt
     }
 });
 
-export const schemaCompatibility = <ThrowOnError extends boolean = false>(options: Options<SchemaCompatibilityData, ThrowOnError>): RequestResult<SchemaCompatibilityResponses, unknown, ThrowOnError> => (options.client ?? client).post<SchemaCompatibilityResponses, unknown, ThrowOnError>({
+export const schemaCompatibility = <ThrowOnError extends boolean = false>(options: Options<SchemaCompatibilityData, ThrowOnError>): RequestResult<SchemaCompatibilityResponses, SchemaCompatibilityErrors, ThrowOnError> => (options.client ?? client).post<SchemaCompatibilityResponses, SchemaCompatibilityErrors, ThrowOnError>({
     url: '/audit.schema.compatibility',
     ...options,
     headers: {

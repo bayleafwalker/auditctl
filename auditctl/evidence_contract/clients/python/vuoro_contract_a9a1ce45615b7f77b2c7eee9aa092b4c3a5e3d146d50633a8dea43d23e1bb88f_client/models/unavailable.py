@@ -6,20 +6,21 @@ from typing import Any, Self, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.schema_incompatible_code import SchemaIncompatibleCode
+from ..models.unavailable_code import UnavailableCode
 
-T = TypeVar("T", bound="SchemaIncompatible")
+T = TypeVar("T", bound="Unavailable")
 
 
 @_attrs_define
-class SchemaIncompatible:
-    """
+class Unavailable:
+    """Try again later or repair the deployment. The request itself was not judged.
+
     Attributes:
-        code (SchemaIncompatibleCode):
+        code (UnavailableCode):
         message (str):
     """
 
-    code: SchemaIncompatibleCode
+    code: UnavailableCode
     message: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -42,17 +43,17 @@ class SchemaIncompatible:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        code = SchemaIncompatibleCode(d.pop("code"))
+        code = UnavailableCode(d.pop("code"))
 
         message = d.pop("message")
 
-        schema_incompatible = cls(
+        unavailable = cls(
             code=code,
             message=message,
         )
 
-        schema_incompatible.additional_properties = d
-        return schema_incompatible
+        unavailable.additional_properties = d
+        return unavailable
 
     @property
     def additional_keys(self) -> list[str]:

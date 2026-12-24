@@ -1269,14 +1269,22 @@
                 "not": {}
             }
         },
-        "SchemaIncompatible": {
+        "Unavailable": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "$id": "SchemaIncompatible.json",
+            "$id": "Unavailable.json",
             "type": "object",
             "properties": {
                 "code": {
-                    "type": "string",
-                    "const": "audit-schema-incompatible"
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "const": "audit-schema-incompatible"
+                        },
+                        {
+                            "type": "string",
+                            "const": "audit-database-unavailable"
+                        }
+                    ]
                 },
                 "message": {
                     "type": "string"
@@ -1288,7 +1296,8 @@
             ],
             "unevaluatedProperties": {
                 "not": {}
-            }
+            },
+            "description": "Try again later or repair the deployment. The request itself was not judged."
         },
         "KeyRequiredResponse": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1416,9 +1425,9 @@
                 "not": {}
             }
         },
-        "SchemaIncompatibleResponse": {
+        "UnavailableResponse": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "$id": "SchemaIncompatibleResponse.json",
+            "$id": "UnavailableResponse.json",
             "type": "object",
             "properties": {
                 "statusCode": {
@@ -1426,7 +1435,7 @@
                     "const": 503
                 },
                 "body": {
-                    "$ref": "SchemaIncompatible.json"
+                    "$ref": "Unavailable.json"
                 }
             },
             "required": [

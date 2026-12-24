@@ -7,10 +7,10 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.invalid_observation import InvalidObservation
 from ...models.key_required import KeyRequired
-from ...models.schema_incompatible import SchemaIncompatible
 from ...models.submit_conflict import SubmitConflict
 from ...models.submit_request import SubmitRequest
 from ...models.submit_result import SubmitResult
+from ...models.unavailable import Unavailable
 from ...types import Response
 
 
@@ -38,9 +38,9 @@ def _parse_response(
 ) -> (
     InvalidObservation
     | KeyRequired
-    | SchemaIncompatible
     | SubmitConflict
     | SubmitResult
+    | Unavailable
     | None
 ):
     if response.status_code == 200:
@@ -64,7 +64,7 @@ def _parse_response(
         return response_422
 
     if response.status_code == 503:
-        response_503 = SchemaIncompatible.from_dict(response.json())
+        response_503 = Unavailable.from_dict(response.json())
 
         return response_503
 
@@ -77,11 +77,7 @@ def _parse_response(
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> Response[
-    InvalidObservation
-    | KeyRequired
-    | SchemaIncompatible
-    | SubmitConflict
-    | SubmitResult
+    InvalidObservation | KeyRequired | SubmitConflict | SubmitResult | Unavailable
 ]:
     return Response(
         status_code=HTTPStatus(response.status_code),
@@ -96,11 +92,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: SubmitRequest,
 ) -> Response[
-    InvalidObservation
-    | KeyRequired
-    | SchemaIncompatible
-    | SubmitConflict
-    | SubmitResult
+    InvalidObservation | KeyRequired | SubmitConflict | SubmitResult | Unavailable
 ]:
     """
     Args:
@@ -111,7 +103,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[InvalidObservation | KeyRequired | SchemaIncompatible | SubmitConflict | SubmitResult]
+        Response[InvalidObservation | KeyRequired | SubmitConflict | SubmitResult | Unavailable]
     """
 
     kwargs = _get_kwargs(
@@ -132,9 +124,9 @@ def sync(
 ) -> (
     InvalidObservation
     | KeyRequired
-    | SchemaIncompatible
     | SubmitConflict
     | SubmitResult
+    | Unavailable
     | None
 ):
     """
@@ -146,7 +138,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        InvalidObservation | KeyRequired | SchemaIncompatible | SubmitConflict | SubmitResult
+        InvalidObservation | KeyRequired | SubmitConflict | SubmitResult | Unavailable
     """
 
     return sync_detailed(
@@ -160,11 +152,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: SubmitRequest,
 ) -> Response[
-    InvalidObservation
-    | KeyRequired
-    | SchemaIncompatible
-    | SubmitConflict
-    | SubmitResult
+    InvalidObservation | KeyRequired | SubmitConflict | SubmitResult | Unavailable
 ]:
     """
     Args:
@@ -175,7 +163,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[InvalidObservation | KeyRequired | SchemaIncompatible | SubmitConflict | SubmitResult]
+        Response[InvalidObservation | KeyRequired | SubmitConflict | SubmitResult | Unavailable]
     """
 
     kwargs = _get_kwargs(
@@ -194,9 +182,9 @@ async def asyncio(
 ) -> (
     InvalidObservation
     | KeyRequired
-    | SchemaIncompatible
     | SubmitConflict
     | SubmitResult
+    | Unavailable
     | None
 ):
     """
@@ -208,7 +196,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        InvalidObservation | KeyRequired | SchemaIncompatible | SubmitConflict | SubmitResult
+        InvalidObservation | KeyRequired | SubmitConflict | SubmitResult | Unavailable
     """
 
     return (
