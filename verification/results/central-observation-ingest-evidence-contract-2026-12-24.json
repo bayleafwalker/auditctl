@@ -5,7 +5,7 @@
     "doc_id": "auditctl-vuoro-served-audit-alignment",
     "revision": "git:0751c6a77cacc5a2dd016705a5d2e9756a3216f2"
   },
-  "implementation_sha": "sha256:central-implementation-v1:210e3da81037b4d74ac3931848dfdb58cfd7292f212a7abc6ddbbc71297e9b1b",
+  "implementation_sha": "sha256:central-implementation-v1:07b12040e67afc16e4a7d46fcd359861a714a0f4c40d0b4e1672100ef06950f4",
   "depth": 2,
   "environment": {
     "backend": "disposable-local-postgresql",

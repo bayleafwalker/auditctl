@@ -5,7 +5,7 @@
     "doc_id": "auditctl-central-observation-ingest",
     "revision": "sha256:708ed68fb74a140c0d9c82f97fe1f1f3f2022b7ab54afdb32cbdf8ab88dba6e6"
   },
-  "implementation_sha": "sha256:vuoro-audit-adapter-v1:2308e21eff0b610e881fee29a1aa378033bd27f81db181aa35edfef654b0d443",
+  "implementation_sha": "sha256:vuoro-audit-adapter-v1:533750f05c69b3d3ffc3ca1236938b5bdb7af02e2aa1039f8992911e8e3e28b9",
   "depth": 2,
   "environment": {
     "backend": "disposable-local-postgresql with temporary NDJSON and SQLite",

@@ -1025,10 +1025,12 @@ def test_a_request_the_database_cannot_read_is_not_called_an_outage(postgres_dsn
     assert len(adapter.read_observations({"event_type": None, "origin_stream_id": None}, None)["observations"]) == 1
 
     # The digest covers the spelling, so one that cannot be stored is refused, not rewritten.
+    # Reading such a record still gives its digest.
     for number, (spelled, stored) in enumerate(
         (("{{{}}}", True), ("urn:uuid:{}", False), ("{{{}", False), ("{}}}", False), ("-{}", False)), start=82
     ):
         event = _event(origin_stream_id=spelled.format(uuid4()), origin_seq=1, number=number)
+        assert prepare_observation(event).record_sha256
         if stored:
             assert adapter.submit_observation({"observation": event}, KEY)["receipt"]["origin_seq"] == 1
             continue

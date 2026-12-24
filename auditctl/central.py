@@ -123,8 +123,6 @@ def prepare_observation(event: dict[str, Any]) -> PreparedObservation:
         uuid.UUID(origin_stream_id)
     except ValueError as exc:
         raise ValueError("origin_stream_id must be a UUID") from exc
-    if not _STORABLE_UUID.fullmatch(origin_stream_id):
-        raise ValueError("origin_stream_id is a UUID in a form that cannot be stored")
     origin_seq = event.get("origin_seq")
     if (
         isinstance(origin_seq, bool)
@@ -249,6 +247,8 @@ def ingest_observation(
     record admitted earlier are answered before these checks.
     """
     item = prepare_observation(event)
+    if not _STORABLE_UUID.fullmatch(item.origin_stream_id):
+        raise ValueError("origin_stream_id is a UUID in a form that cannot be stored")
     with conn.transaction():
         require_runtime_compatibility(conn, schema=schema)
         with conn.cursor() as cur:
