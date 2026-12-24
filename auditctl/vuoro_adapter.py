@@ -13,6 +13,7 @@ from contextlib import AbstractContextManager, contextmanager
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
+import sys
 from typing import Any, Callable, Iterator, NoReturn
 from uuid import UUID
 
@@ -172,6 +173,27 @@ class VuoroAuditAdapter:
         else:
             manager.__exit__(None, None, None)
 
+    def _run(self, query: Callable[..., Any], *arguments: Any, **options: Any) -> Any:
+        """Run one ledger query, without passing on what the driver says if it fails."""
+        result = kind = None
+        try:
+            with self._connection() as conn:
+                result = query(conn, *arguments, schema=self.schema, **options)
+        except Exception as error:  # noqa: BLE001
+            # Imported by whoever opened the connection, if a driver is in use at all.
+            driver = sys.modules.get("psycopg")
+            if driver is None or not isinstance(error, driver.Error):
+                raise
+            kind = type(error).__name__
+        if kind is not None:
+            # Raised after the handler, so that the driver's error is not attached.
+            self._reject(
+                "audit-database-unavailable",
+                f"the audit database did not complete the request ({kind})",
+                503,
+            )
+        return result
+
     def _check(self, operation: str, arguments: Any, code: str) -> None:
         name = contract.OPERATIONS[operation]["request"].removesuffix(".json")
         try:
@@ -191,10 +213,7 @@ class VuoroAuditAdapter:
             )
         self._check("audit.observation.submit", arguments, "audit-observation-invalid")
         try:
-            with self._connection() as conn:
-                receipt = ingest_observation(
-                    conn, arguments["observation"], schema=self.schema
-                )
+            receipt = self._run(ingest_observation, arguments["observation"])
         except IngestGapError as error:
             self._reject(
                 "audit-origin-sequence-gap",
@@ -221,13 +240,9 @@ class VuoroAuditAdapter:
             receipt_id = arguments.get("receipt_id")
             if receipt_id is not None:
                 receipt_id = _uuid_text(receipt_id, "receipt_id")
-            with self._connection() as conn:
-                receipt = get_receipt(
-                    conn,
-                    schema=self.schema,
-                    receipt_id=receipt_id,
-                    event_id=arguments.get("event_id"),
-                )
+            receipt = self._run(
+                get_receipt, receipt_id=receipt_id, event_id=arguments.get("event_id")
+            )
         except SchemaCompatibilityError as error:
             self._reject("audit-schema-incompatible", str(error), 503)
         except ValueError as error:
@@ -245,15 +260,13 @@ class VuoroAuditAdapter:
                 origin_stream_id = _uuid_text(
                     origin_stream_id, "origin_stream_id"
                 )
-            with self._connection() as conn:
-                rows = list_observations(
-                    conn,
-                    schema=self.schema,
-                    after_offset=after_offset,
-                    limit=arguments.get("limit", 50),
-                    event_type=arguments.get("event_type"),
-                    origin_stream_id=origin_stream_id,
-                )
+            rows = self._run(
+                list_observations,
+                after_offset=after_offset,
+                limit=arguments.get("limit", 50),
+                event_type=arguments.get("event_type"),
+                origin_stream_id=origin_stream_id,
+            )
         except SchemaCompatibilityError as error:
             self._reject("audit-schema-incompatible", str(error), 503)
         except ValueError as error:
@@ -274,12 +287,7 @@ class VuoroAuditAdapter:
             origin_stream_id = _uuid_text(
                 arguments["origin_stream_id"], "origin_stream_id"
             )
-            with self._connection() as conn:
-                status = get_stream_status(
-                    conn,
-                    schema=self.schema,
-                    origin_stream_id=origin_stream_id,
-                )
+            status = self._run(get_stream_status, origin_stream_id=origin_stream_id)
         except SchemaCompatibilityError as error:
             self._reject("audit-schema-incompatible", str(error), 503)
         except (KeyError, ValueError) as error:
@@ -292,10 +300,7 @@ class VuoroAuditAdapter:
 
     def compatibility(self) -> dict[str, Any]:
         """Return the read-only state used by service startup and handshake."""
-        with self._connection() as conn:
-            return check_compatibility(
-                conn, schema=self.schema, expected_role_kind="runtime"
-            ).to_dict()
+        return self._run(check_compatibility, expected_role_kind="runtime").to_dict()
 
     def schema_compatibility(
         self, _arguments: dict[str, Any], _context: Any

@@ -5,6 +5,7 @@ import copy
 import hashlib
 import json
 import random
+import re
 import tomllib
 from pathlib import Path
 
@@ -327,3 +328,22 @@ def test_the_package_ships_the_schemas_and_not_the_generated_clients() -> None:
     assert shipped == {
         "integrity.json", "operation-manifest.json", "openapi/contract.openapi.json", "schema/contract.schema.json",
     }
+
+
+def test_every_refusal_of_the_adapter_is_a_typed_error_of_the_contract() -> None:
+    raised = set(re.findall(r'"(audit-[a-z-]+)"', (ROOT / "auditctl/vuoro_adapter.py").read_text()))
+    typed = {
+        code
+        for operation in contract.OPERATIONS.values()
+        for status, name in operation["responses"].items() if status != "200"
+        for code in _codes(contract.DEFINITIONS[name.removesuffix(".json")]["properties"]["code"])
+    }
+    assert raised == typed
+
+
+def _codes(schema: dict) -> list[str]:
+    if "$ref" in schema:
+        return _codes(contract.DEFINITIONS[schema["$ref"].removesuffix(".json")])
+    if "anyOf" in schema:
+        return [code for item in schema["anyOf"] for code in _codes(item)]
+    return schema.get("enum") or [schema["const"]]

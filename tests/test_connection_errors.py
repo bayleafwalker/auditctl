@@ -7,6 +7,7 @@ import traceback
 import pytest
 
 from auditctl import central_schema
+from auditctl.validation import with_observation_envelope
 from auditctl.vuoro_adapter import VuoroAuditAdapter
 
 psycopg = pytest.importorskip("psycopg")
@@ -41,6 +42,17 @@ def everything(exc: BaseException) -> str:
         if attached is not None:
             text += everything(attached)
     return text
+
+
+OBSERVATION = with_observation_envelope(
+    {
+        "id": "ad:01ARZ3NDEKTSV4RRFFQ69G5FAV", "ts": "2026-07-21T12:00:00Z", "type": "t",
+        "actor": "a", "summary": "s", "detail": None, "refs": [], "source": "x", "metadata": {},
+        "created_at": "2026-07-21T12:00:01Z",
+    },
+    origin_stream_id="00000000-0000-4000-8000-000000000001",
+    origin_seq=1,
+)
 
 
 class Rejected(Exception):
@@ -166,7 +178,7 @@ def test_adapter_operations(opens, raised, caplog) -> None:
             rejection_factory=lambda code, message, status: Rejected(code, message, status),
         )
         for call in (
-            lambda: adapter.submit_observation({"observation": {}}, Context()),
+            lambda: adapter.submit_observation({"observation": OBSERVATION}, Context()),
             lambda: adapter.lookup_receipt({"event_id": "ad:01ARZ3NDEKTSV4RRFFQ69G5FAV"}, None),
             lambda: adapter.read_observations({}, None),
             lambda: adapter.stream_status({"origin_stream_id": stream}, None),
@@ -206,3 +218,47 @@ def test_adapter_closes_the_connection_and_keeps_later_errors(swallows, error) -
                 raise error
         assert caught.value is error
     assert seen == [(type(error), error, True)]
+
+
+def test_a_driver_error_during_an_operation_is_not_repeated(monkeypatch) -> None:
+    said = "zQ7kWv9pLmX"
+    closed = []
+
+    class Connection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, kind, *_):
+            closed.append(kind)
+
+    def fails(*_args, **_kwargs):
+        raise psycopg.OperationalError(f"the server said {said}")
+
+    for name in (
+        "ingest_observation", "get_receipt", "list_observations", "get_stream_status", "check_compatibility"
+    ):
+        monkeypatch.setattr(f"auditctl.vuoro_adapter.{name}", fails)
+    adapter = VuoroAuditAdapter(
+        connection_factory=Connection,
+        rejection_factory=lambda code, message, status: Rejected(code, message, status),
+    )
+
+    class Context:
+        idempotency_key = "key"
+
+    for call in (
+        lambda: adapter.submit_observation({"observation": OBSERVATION}, Context()),
+        lambda: adapter.lookup_receipt({"event_id": OBSERVATION["id"]}, None),
+        lambda: adapter.read_observations({}, None),
+        lambda: adapter.stream_status({"origin_stream_id": OBSERVATION["origin_stream_id"]}, None),
+        lambda: adapter.schema_compatibility({}, None),
+    ):
+        with pytest.raises(Rejected) as caught:
+            call()
+        assert caught.value.args == (
+            "audit-database-unavailable",
+            "the audit database did not complete the request (OperationalError)",
+            503,
+        )
+        assert not fragments(said, everything(caught.value))
+    assert closed == [psycopg.OperationalError] * 5

@@ -981,7 +981,8 @@ def test_a_revoked_reader_gets_no_content(postgres_dsn: str) -> None:
         (adapter.stream_status, {"origin_stream_id": stream_id}),
         (adapter.submit_observation, {"observation": event}),
     ):
-        with pytest.raises(Exception) as refused:
+        with pytest.raises(AdapterRejected) as refused:
             call(arguments, KEY)
-        assert CANARY not in "".join(traceback.format_exception(refused.value))
-        assert isinstance(refused.value, (AdapterRejected, errors.InsufficientPrivilege))
+        assert refused.value.http_status == 503
+        trace = "".join(traceback.format_exception(refused.value))
+        assert CANARY not in trace and "permission denied" not in trace
