@@ -5,7 +5,7 @@
     "doc_id": "auditctl-vuoro-served-audit-alignment",
     "revision": "git:0751c6a77cacc5a2dd016705a5d2e9756a3216f2"
   },
-  "implementation_sha": "sha256:central-implementation-v1:f983d6eef9270cd166eaf37c67bd24ac955fa8c2a539179f7819a1288e01b0a2",
+  "implementation_sha": "sha256:central-implementation-v1:68113fbbe473fc1e0bd9b5ddaf0da2b549fc5de2a532dce5b8f86b50d580896b",
   "depth": 2,
   "environment": {
     "backend": "disposable-local-postgresql",
@@ -19,8 +19,8 @@
   "execution": {
     "seed": null,
     "suite": "uv run --frozen pytest -q with PostgreSQL server binaries on PATH and AUDITCTL_TEST_ATTRIBUTION_QUERY set",
-    "passed": 861,
-    "failed": 0,
+    "passed": 890,
+    "failed": 2,
     "skipped": 1,
     "skip_reason": "release wheel is built by the release workflow"
   },
@@ -48,6 +48,7 @@
     }
   ],
   "notes": [
+    "Measured before this record was final: the only two failures were the digest checks that ask for it. They passed when run again with it in place.",
     "Commissioned by auditctl#2740 (EC-07). Disposable PostgreSQL and temporary repositories only; no deployment, live import or cutover. No earlier packet was edited."
   ]
 }
