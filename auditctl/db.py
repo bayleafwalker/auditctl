@@ -1,21 +1,51 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
+import tempfile
 import time
 import uuid
 from pathlib import Path
 from typing import Any, Iterable
 
-from .validation import canonical_json
+from .validation import canonical_json, observation_payload
 
 
 class ImportValidationError(ValueError):
     """A typed, fail-closed rejection of an NDJSON import batch."""
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, *, damaged: bool = False) -> None:
         self.code = code
+        self.damaged = damaged
         super().__init__(f"{code}: {message}")
+
+
+def ledger_error(exc: sqlite3.Error, code: str) -> ImportValidationError:
+    """Classify a SQLite failure, so that only a bad file is called damaged."""
+    primary = (getattr(exc, "sqlite_errorcode", None) or 0) & 0xFF
+    if primary in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+        code = "destination_busy"
+    # SQLITE_ERROR is a missing table, as in a ledger truncated to nothing.
+    damaged = primary in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB, sqlite3.SQLITE_ERROR)
+    return ImportValidationError(code, str(exc), damaged=damaged)
+
+
+def _connect_read_only(db_path: Path) -> sqlite3.Connection:
+    """Read committed state without creating sidecars or altering the ledger.
+
+    ``immutable=1`` ignores a write-ahead log. A log is only left behind by a
+    process that died or is still running, and then it holds committed rows that
+    the main file lacks, so skipping it would report them as absent.
+    """
+    # SQLite follows a symlink and keeps the log beside the real file.
+    db_path = Path(os.path.realpath(db_path))
+    wal = db_path.with_name(db_path.name + "-wal")
+    pending = wal.exists() and wal.stat().st_size > 0
+    options = "mode=ro" if pending else "mode=ro&immutable=1"
+    conn = sqlite3.connect(f"{db_path.as_uri()}?{options}", uri=True)
+    conn.row_factory = sqlite3.Row
+    return conn
 
 
 def _migration_1(conn: sqlite3.Connection) -> None:
@@ -345,7 +375,6 @@ def _canonical_import_record(event: dict[str, Any]) -> str:
                 key: event[key]
                 for key in (
                     "event_id",
-                    "schema_version",
                     "record_class",
                     "origin_stream_id",
                     "origin_seq",
@@ -355,10 +384,13 @@ def _canonical_import_record(event: dict[str, Any]) -> str:
                     "basis_revision",
                     "correlation_id",
                     "causation_id",
-                    "payload",
                     "payload_sha256",
                 )
-            }
+            },
+            # As stored: an old line may spell the version, or a number in its
+            # payload copy, as another JSON type (see validate_event_object).
+            schema_version=int(event["schema_version"]),
+            payload=observation_payload(event),
         )
     return canonical_json(record)
 
@@ -388,7 +420,9 @@ def _validate_import_batch(
 ) -> list[dict[str, Any]]:
     """Validate the complete import before inserting a row or advancing an origin."""
     accepted_missing_seqs = accepted_missing_seqs or frozenset()
-    unique = _deduplicate_batch(events)
+    # Shards are read by day, but `add --ts` may record an earlier day later. The
+    # sequence is the order of writing, and every number is still required once.
+    unique = sorted(_deduplicate_batch(events), key=lambda event: event.get("origin_seq") or 0)
     existing: dict[str, dict[str, Any]] = {}
     for event in unique:
         row = conn.execute("SELECT * FROM audit_event WHERE id = ?", (event["id"],)).fetchone()
@@ -458,16 +492,13 @@ def validate_import_batch(
         finally:
             conn.close()
         return
-    # immutable=1 prevents SQLite from creating WAL/SHM sidecars during the
-    # rejection preflight.  The subsequent writer transaction revalidates to
-    # close the ordinary local-writer race.
-    uri = f"file:{db_path}?mode=ro&immutable=1"
-    conn = sqlite3.connect(uri, uri=True)
-    conn.row_factory = sqlite3.Row
+    # The subsequent writer transaction revalidates to close the ordinary
+    # local-writer race.
+    conn = _connect_read_only(db_path)
     try:
         _validate_import_batch(conn, unique, accepted_missing_seqs)
     except sqlite3.Error as exc:
-        raise ImportValidationError("destination_unreadable", str(exc)) from exc
+        raise ledger_error(exc, "destination_unreadable") from exc
     finally:
         conn.close()
 
@@ -487,9 +518,7 @@ def index_only_events(
     if not db_path.exists():
         return []
     batch_ids = {event["id"] for event in _deduplicate_batch(events)}
-    uri = f"file:{db_path}?mode=ro&immutable=1"
-    conn = sqlite3.connect(uri, uri=True)
-    conn.row_factory = sqlite3.Row
+    conn = _connect_read_only(db_path)
     try:
         rows = conn.execute(
             # origin_seq is selected because these events hold sequence numbers that
@@ -498,7 +527,7 @@ def index_only_events(
             "SELECT id, ts, type, source, origin_seq FROM audit_event ORDER BY ts, id"
         ).fetchall()
     except sqlite3.Error as exc:
-        raise ImportValidationError("destination_unreadable", str(exc)) from exc
+        raise ledger_error(exc, "destination_unreadable") from exc
     finally:
         conn.close()
     return [dict(row) for row in rows if row["id"] not in batch_ids]
@@ -568,38 +597,120 @@ def find_semantic_observation_by_id(
     return _row_to_event(row) if row is not None else None
 
 
+def _import_in_transaction(
+    conn: sqlite3.Connection,
+    batch: list[dict[str, Any]],
+    accepted_missing_seqs: frozenset[int] | None,
+) -> tuple[int, int]:
+    """Validate and insert a batch inside the caller's writer transaction."""
+    imported = 0
+    skipped = len(batch) - len(_deduplicate_batch(batch))
+    # The writer revalidates to close the local-writer race, so it needs the same
+    # accepted gaps as the preflight; without them it would refuse a batch that
+    # the preflight had admitted.
+    unique = _validate_import_batch(conn, batch, accepted_missing_seqs)
+    existing_ids = {
+        event["id"]
+        for event in unique
+        if conn.execute("SELECT 1 FROM audit_event WHERE id = ?", (event["id"],)).fetchone()
+        is not None
+    }
+    for event in unique:
+        if event["id"] in existing_ids:
+            skipped += 1
+            continue
+        if insert_event_ignore(conn, event):
+            imported += 1
+        else:
+            raise AssertionError("validated import unexpectedly lost an event identity race")
+        observe_origin(conn, event)
+    return imported, skipped
+
+
 def import_events(
     conn: sqlite3.Connection,
     events: Iterable[dict[str, Any]],
     accepted_missing_seqs: frozenset[int] | None = None,
 ) -> tuple[int, int]:
     batch = list(events)
-    imported = 0
-    skipped = len(batch) - len(_deduplicate_batch(batch))
     conn.execute("BEGIN IMMEDIATE")
     try:
-        # The writer revalidates to close the local-writer race, so it needs the same
-        # accepted gaps as the preflight. Without them the preflight passes and the
-        # writer rejects -- the failure is then raised outside the caller's handler
-        # and surfaces as a traceback rather than a rejection.
-        unique = _validate_import_batch(conn, batch, accepted_missing_seqs)
-        existing_ids = {
-            event["id"]
-            for event in unique
-            if conn.execute("SELECT 1 FROM audit_event WHERE id = ?", (event["id"],)).fetchone()
-            is not None
-        }
-        for event in unique:
-            if event["id"] in existing_ids:
-                skipped += 1
-                continue
-            if insert_event_ignore(conn, event):
-                imported += 1
-            else:
-                raise AssertionError("validated import unexpectedly lost an event identity race")
-            observe_origin(conn, event)
+        counts = _import_in_transaction(conn, batch, accepted_missing_seqs)
         conn.commit()
     except Exception:
         conn.rollback()
         raise
-    return imported, skipped
+    return counts
+
+
+def _write_backup(db_path: Path, stamp: str) -> Path:
+    """Copy the committed ledger, log included, to a new standalone file."""
+    descriptor, partial_name = tempfile.mkstemp(
+        prefix=f"{db_path.name}.partial-", dir=db_path.parent
+    )
+    os.close(descriptor)
+    partial = Path(partial_name)
+    try:
+        source, target = sqlite3.connect(str(db_path)), sqlite3.connect(partial_name)
+        try:
+            source.backup(target)
+            target.execute("PRAGMA journal_mode = DELETE")
+        finally:
+            target.close()
+            source.close()
+        partial.chmod(db_path.stat().st_mode & 0o777)
+        attempt = 0
+        while True:
+            suffix = f".bak-{stamp}" + (f"-{attempt}" if attempt else "")
+            backup = db_path.with_name(db_path.name + suffix)
+            try:
+                os.link(partial, backup)
+                return backup
+            except FileExistsError:
+                attempt += 1
+    finally:
+        partial.unlink(missing_ok=True)
+
+
+def replace_events(
+    db_path: Path,
+    events: Iterable[dict[str, Any]],
+    accepted_missing_seqs: frozenset[int] | None = None,
+    *,
+    accepted_index_only_ids: frozenset[str] = frozenset(),
+    stamp: str,
+) -> tuple[int, int]:
+    """Back up the ledger, then replace its rows in one SQLite transaction.
+
+    The database file itself is never swapped: another process may hold it open,
+    and SQLite would then apply that process's write-ahead log to the wrong file.
+    The writer lock covers the backup and the replacement, so a concurrent writer
+    commits either before both or after both. A kill leaves all old or all new rows.
+    """
+    batch = list(events)
+    db_path = Path(os.path.realpath(db_path))
+    existed = db_path.exists()
+    try:
+        conn = connect(db_path)
+        try:
+            init_db(conn)
+            conn.execute("BEGIN IMMEDIATE")
+            stored = {row["id"] for row in conn.execute("SELECT id FROM audit_event")}
+            if stored - {event["id"] for event in batch} - accepted_index_only_ids:
+                raise ImportValidationError(
+                    "destination_changed", "the ledger gained events after the preflight"
+                )
+            if existed:
+                try:
+                    _write_backup(db_path, stamp)
+                except OSError as exc:  # For example, no hard links here.
+                    raise ImportValidationError("backup_failed", str(exc)) from exc
+            conn.execute("DELETE FROM audit_event")
+            conn.execute("DELETE FROM producer_stream")
+            counts = _import_in_transaction(conn, batch, accepted_missing_seqs)
+            conn.commit()
+            return counts
+        finally:
+            conn.close()  # Rolls back anything not committed.
+    except sqlite3.DatabaseError as exc:
+        raise ledger_error(exc, "destination_unwritable") from exc

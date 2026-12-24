@@ -50,6 +50,13 @@ def _sources(root, shape, events):
     return sorted(directory.glob("events-*.ndjson"))
 
 
+def _rejection(paths, shape, count):
+    path = paths[-1]
+    line = {"invalid-prefix": 1, "invalid-tail": count + 9001, "second-shard": 1,
+            "deep-json": count + 1}[shape]
+    return f"{path}, line {line}"
+
+
 def _files(root):
     return {str(path.relative_to(root)): path.read_bytes()
             for path in root.rglob("*") if path.is_file()}
@@ -69,8 +76,9 @@ def test_reader_decode_failure_uses_corrupt_shard(tmp_path, shape):
     records = read_events(paths)
     if shape != "invalid-prefix":
         assert next(records) == event
-    with pytest.raises(ImportInputError, match="^corrupt_shard$") as rejection:
+    with pytest.raises(ImportInputError, match="^corrupt_shard: ") as rejection:
         list(records)
+    assert str(rejection.value) == "corrupt_shard: " + _rejection(paths, shape, 1)
     assert rejection.value.code == "corrupt_shard"
 
 
@@ -90,7 +98,8 @@ def test_rebuild_decode_rejection_preserves_sources_destination_and_cursor(repo_
     before_rows = _durable_rows(index) if existing else None
     result = CliRunner().invoke(cli, ["rebuild", "--from-ndjson", str(paths[0].parent), *mode])
     assert result.exit_code == 1
-    assert result.output == "Error: rebuild rejected [corrupt_shard]\n"
+    where = _rejection(paths, shape, len(events))
+    assert result.output == f"Error: rebuild rejected [corrupt_shard]: {where}\n"
     assert _files(tmp_path) == before_files
     if existing:
         assert _durable_rows(index) == before_rows
@@ -111,7 +120,8 @@ def test_real_process_rejects_decode_failure_before_replacement(repo_root, tmp_p
         cwd=repo_root, env=os.environ.copy(), capture_output=True, text=True, timeout=20)
     assert result.returncode == 1
     assert result.stdout == ""
-    assert result.stderr == "Error: rebuild rejected [corrupt_shard]\n"
+    where = _rejection(paths, shape, 2)
+    assert result.stderr == f"Error: rebuild rejected [corrupt_shard]: {where}\n"
     assert _files(tmp_path) == before
 
 

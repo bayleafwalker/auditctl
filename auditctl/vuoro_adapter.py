@@ -25,6 +25,7 @@ from vuoro_adapter_kit import (
 from .central import (
     IngestConflictError,
     IngestGapError,
+    IngestUnstorableError,
     get_receipt,
     get_stream_status,
     ingest_observation,
@@ -367,7 +368,7 @@ class VuoroAuditAdapter:
             self._reject("audit-observation-conflict", str(error), 409)
         except SchemaCompatibilityError as error:
             self._reject("audit-schema-incompatible", str(error), 503)
-        except (KeyError, ValueError) as error:
+        except (IngestUnstorableError, KeyError, ValueError) as error:
             self._reject("audit-observation-invalid", str(error), 422)
         return {"receipt": receipt.to_dict()}
 

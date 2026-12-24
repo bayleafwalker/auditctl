@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 import getpass
+import hashlib
 import json
+import os
+import re
 import shutil
+import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
+import traceback
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,10 +22,11 @@ from uuid import uuid4
 import pytest
 from click.testing import CliRunner
 
-from auditctl import db
+from auditctl import central, db
 from auditctl.central import (
     IngestConflictError,
     IngestGapError,
+    IngestUnstorableError,
     get_receipt,
     get_stream_status,
     ingest_observation,
@@ -33,7 +40,7 @@ from auditctl.central_schema import (
     check_compatibility,
     migrate,
 )
-from auditctl.validation import with_observation_envelope
+from auditctl.validation import canonical_payload_json, with_observation_envelope
 from auditctl.vuoro_adapter import VuoroAuditAdapter
 
 psycopg = pytest.importorskip("psycopg")
@@ -710,3 +717,180 @@ def test_a_decision_is_ingested_and_stays_distinguishable_from_an_observation(
         prepare_observation(decision).record_sha256
         != prepare_observation(same_but_observation).record_sha256
     )
+
+
+def _event_with(metadata: dict[str, Any], *, seq: int = 1, **changed: Any) -> dict[str, Any]:
+    base = _event(origin_stream_id=str(uuid4()), origin_seq=seq, number=seq)
+    fields = ("id", "ts", "type", "actor", "summary", "detail", "refs", "source", "created_at")
+    return with_observation_envelope(
+        {**{key: base[key] for key in fields}, "metadata": metadata, **changed},
+        origin_stream_id=base["origin_stream_id"],
+        origin_seq=seq,
+    )
+
+
+def _payload_digest(payload: Any) -> str:
+    return hashlib.sha256(canonical_payload_json(payload).encode("utf-8")).hexdigest()
+
+
+def test_golden_vectors_survive_the_ledger_and_a_dump_restore_or_are_refused(
+    postgres_dsn: str, tmp_path: Path
+) -> None:
+    """What the ledger returns must still hash to the digest stored beside it."""
+    if not all(shutil.which(command) for command in ("pg_dump", "pg_restore")):
+        pytest.skip("PostgreSQL client binaries are required for the restore check")
+    vectors = json.loads(
+        (Path(__file__).parents[1] / "verification/vectors/auditctl-central-v1.json").read_text()
+    )["records"]
+    schema = _schema("audit_vectors")
+    _migrate_current(postgres_dsn, schema)
+    refused, receipts = set(), {}
+    with _connect(postgres_dsn, RUNTIME_ROLE) as conn:
+        for number, vector in enumerate(vectors, start=1):
+            source = json.loads(vector["line"])
+            if "event_id" not in source:
+                continue
+            # One stream per vector: they deliberately share one producer position.
+            event = {
+                **source, "id": f"ad:{number:026d}", "event_id": f"ad:{number:026d}",
+                "origin_stream_id": str(uuid4()), "origin_seq": 1,
+            }
+            try:
+                receipts[vector["name"]] = ingest_observation(conn, event, schema=schema)
+            except IngestUnstorableError:
+                refused.add(vector["name"])
+                status = get_stream_status(
+                    conn, schema=schema, origin_stream_id=event["origin_stream_id"]
+                )
+                assert status.next_expected_seq == 1
+        stored = list_observations(conn, schema=schema, limit=100)
+    assert refused == {
+        "float-1e16", "float-largest", "float-negative-zero", "control-escapes",
+        "old-timestamp-without-seconds",
+    }
+    assert len(stored) == len(receipts)
+    assert all(_payload_digest(row["payload"]) == row["payload_sha256"] for row in stored)
+
+    archive = tmp_path / "audit.dump"
+    database = f"restored_{uuid4().hex[:8]}"
+    host = dict(part.split("=", 1) for part in postgres_dsn.split())
+    server = ["-h", host["host"], "-p", host["port"], "-U", getpass.getuser()]
+    subprocess.run(
+        ["pg_dump", *server, "-Fc", "-n", schema, "-f", str(archive), "postgres"], check=True
+    )
+    admin = f"{postgres_dsn} user={getpass.getuser()}"
+    with psycopg.connect(admin, autocommit=True) as conn:
+        conn.execute(f"CREATE DATABASE {database}")
+    try:
+        subprocess.run(["pg_restore", *server, "-d", database, str(archive)], check=True)
+        restored_dsn = postgres_dsn.replace("dbname=postgres", f"dbname={database}")
+        with _connect(restored_dsn, RUNTIME_ROLE) as conn:
+            assert check_compatibility(
+                conn, schema=schema, expected_role_kind="runtime"
+            ).compatible
+            assert list_observations(conn, schema=schema, limit=100) == stored
+            for receipt in receipts.values():
+                again = get_receipt(conn, schema=schema, event_id=receipt.event_id)
+                assert again is not None and again.receipt_id == receipt.receipt_id
+    finally:
+        with psycopg.connect(admin, autocommit=True) as conn:
+            conn.execute(f"DROP DATABASE {database} WITH (FORCE)")
+
+
+@pytest.mark.parametrize("where", ["metadata", "actor"])
+def test_database_refusal_never_quotes_the_payload(postgres_dsn: str, where: str) -> None:
+    canary = "FAKE-CREDENTIAL-planted-by-a-test"
+    schema = _schema("audit_redaction")
+    _migrate_current(postgres_dsn, schema)
+    if where == "metadata":
+        event = _event_with({"token": canary, "z": "\x00"})
+    else:
+        event = _event_with({"token": canary}, actor=canary + "\x00")
+    with pytest.raises(AdapterRejected) as rejected:
+        _adapter(postgres_dsn, schema).submit_observation(
+            {"observation": event}, SimpleNamespace(idempotency_key="k")
+        )
+    assert (rejected.value.code, rejected.value.http_status) == ("audit-observation-invalid", 422)
+    trace = "".join(traceback.format_exception(rejected.value))
+    assert "cannot store" in trace and canary not in trace
+
+
+def test_record_larger_than_a_shard_line_is_refused_without_residue(postgres_dsn: str) -> None:
+    schema = _schema("audit_oversize")
+    _migrate_current(postgres_dsn, schema)
+    event = _event_with({"blob": "x" * 16384})
+    with _connect(postgres_dsn, RUNTIME_ROLE) as conn:
+        with pytest.raises(IngestUnstorableError, match="16384-byte"):
+            ingest_observation(conn, event, schema=schema)
+        assert list_observations(conn, schema=schema) == []
+
+
+KILLED_INGEST = """
+import json, os, signal, sys
+import psycopg
+from psycopg.rows import dict_row
+from auditctl import central
+dsn, schema, moment, event = sys.argv[1], sys.argv[2], sys.argv[3], json.loads(sys.argv[4])
+if moment == "before-commit":
+    central._receipt_from_row = lambda *a, **k: os.kill(os.getpid(), signal.SIGKILL)
+with psycopg.connect(dsn, autocommit=True, row_factory=dict_row) as conn:
+    central.ingest_observation(conn, event, schema=schema)
+os.kill(os.getpid(), signal.SIGKILL)
+"""
+
+
+@pytest.mark.parametrize("moment, already_stored", [("before-commit", False), ("after-commit", True)])
+def test_killed_import_client_converges_on_one_observation(
+    postgres_dsn: str, moment: str, already_stored: bool
+) -> None:
+    schema = _schema("audit_killed")
+    _migrate_current(postgres_dsn, schema)
+    stream = str(uuid4())
+    events = [_event(origin_stream_id=stream, origin_seq=n, number=n) for n in (1, 2, 3)]
+    with _connect(postgres_dsn, RUNTIME_ROLE) as conn:
+        ingest_observation(conn, events[0], schema=schema)
+    process = subprocess.run(
+        [sys.executable, "-c", KILLED_INGEST, f"{postgres_dsn} user={RUNTIME_ROLE}", schema,
+         moment, json.dumps(events[1])],
+        env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])},
+        capture_output=True, text=True, timeout=60,
+    )
+    assert process.returncode == -signal.SIGKILL, process.stderr
+    with _connect(postgres_dsn, RUNTIME_ROLE) as conn:
+        # The third record cannot jump the unknown outcome of the second.
+        if not already_stored:
+            with pytest.raises(IngestGapError):
+                ingest_observation(conn, events[2], schema=schema)
+        # The producer replays its whole shard, twice.
+        first = [ingest_observation(conn, event, schema=schema) for event in events]
+        second = [ingest_observation(conn, event, schema=schema) for event in events]
+        assert [receipt.duplicate for receipt in first] == [True, already_stored, False]
+        assert [r.receipt_id for r in first] == [r.receipt_id for r in second]
+        assert [row["record_sha256"] for row in list_observations(conn, schema=schema)] == [
+            prepare_observation(event).record_sha256 for event in events
+        ]
+
+
+@pytest.mark.parametrize(
+    "old", [{"ts": "2026-07-21x12:00:00Z"}, {"created_at": "2026-07-21T12:00Z"},
+            {"id": f"ad:{1:026d}\n"}], ids=["ts", "created_at", "id"],
+)
+def test_old_spellings_are_refused_centrally_but_keep_their_receipt(
+    postgres_dsn: str, monkeypatch, old: dict[str, str]
+) -> None:
+    schema = _schema("audit_old_form")
+    _migrate_current(postgres_dsn, schema)
+    event = _event_with({}, **old)
+    assert prepare_observation(event).record_sha256
+    with _connect(postgres_dsn, RUNTIME_ROLE) as conn:
+        with pytest.raises(IngestUnstorableError, match="old timestamp or event id form"):
+            ingest_observation(conn, event, schema=schema)
+        assert list_observations(conn, schema=schema) == []
+        # Admitted by an earlier release: the retry still gets the original receipt.
+        with monkeypatch.context() as earlier:
+            anything = re.compile("")
+            earlier.setattr(central, "TIMESTAMP_RE", anything)
+            earlier.setattr(central, "EVENT_ID_RE", anything)
+            receipt = ingest_observation(conn, event, schema=schema)
+        again = ingest_observation(conn, event, schema=schema)
+        assert again.duplicate and again.receipt_id == receipt.receipt_id

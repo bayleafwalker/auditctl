@@ -1,0 +1,70 @@
+{
+  "schema_version": "verification-result/v1",
+  "context_id": "auditctl.central-observation-ingest",
+  "contract_ref": {
+    "doc_id": "auditctl-vuoro-served-audit-alignment",
+    "revision": "git:0751c6a77cacc5a2dd016705a5d2e9756a3216f2"
+  },
+  "implementation_sha": "sha256:central-implementation-v1:c4a1ed36984d5a3e4683089ec78f21e5406a72f6da41ed68474a5b536749253b",
+  "depth": 2,
+  "environment": {
+    "backend": "disposable-local-postgresql",
+    "isolation": "temporary cluster with one schema per test, created and removed by the fixture",
+    "tool_versions": {
+      "postgresql": "18.7",
+      "python": "3.12.14",
+      "pytest": "9.1.1"
+    }
+  },
+  "execution": {
+    "seed": null,
+    "suite": "nix shell nixpkgs#postgresql --command uv run --frozen pytest -q (AUDITCTL_TEST_ATTRIBUTION_QUERY set)",
+    "passed": 585,
+    "failed": 0,
+    "skipped": 1,
+    "skip_reason": "release wheel is built by the release workflow"
+  },
+  "claims": [
+    {
+      "property": "every stored payload returned by the ledger hashes to the payload digest stored beside it, before and after pg_dump and pg_restore; payloads that would not are refused without residue",
+      "result": "example-tested",
+      "evidence": [
+        "test_golden_vectors_survive_the_ledger_and_a_dump_restore_or_are_refused"
+      ]
+    },
+    {
+      "property": "a client killed by SIGKILL before or after commit converges on one observation and stable receipts when the producer replays its records",
+      "result": "example-tested",
+      "evidence": [
+        "test_killed_import_client_converges_on_one_observation"
+      ]
+    },
+    {
+      "property": "a new record above the 16384-byte shard line bound is refused without residue",
+      "result": "example-tested",
+      "evidence": [
+        "test_record_larger_than_a_shard_line_is_refused_without_residue"
+      ]
+    },
+    {
+      "property": "a record with an old timestamp or event id spelling is refused centrally without residue, and one admitted by an earlier release keeps its receipt",
+      "result": "example-tested",
+      "evidence": [
+        "test_old_spellings_are_refused_centrally_but_keep_their_receipt"
+      ]
+    }
+  ],
+  "counterexamples": [
+    {
+      "summary": "Before this change a payload float of 1e16 or more, or -0.0, was stored as a different JSON value under the original payload digest.",
+      "trace_ref": "tests/test_central_pg_integration.py:test_golden_vectors_survive_the_ledger_and_a_dump_restore_or_are_refused"
+    },
+    {
+      "summary": "Before this change a NUL character surfaced PostgreSQL's error text, which quotes the payload.",
+      "trace_ref": "tests/test_central_pg_integration.py:test_database_refusal_never_quotes_the_payload"
+    }
+  ],
+  "notes": [
+    "Commissioned by agentops#2485 (AU-K01) and auditctl#2740 (EC-07). Disposable PostgreSQL and temporary repositories only; no deployment, live import or cutover. No earlier packet was edited."
+  ]
+}

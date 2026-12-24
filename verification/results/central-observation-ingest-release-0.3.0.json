@@ -1,0 +1,42 @@
+{
+  "schema_version": "verification-result/v1",
+  "context_id": "auditctl.central-observation-ingest",
+  "contract_ref": {
+    "doc_id": "auditctl-vuoro-served-audit-alignment",
+    "revision": "git:0751c6a77cacc5a2dd016705a5d2e9756a3216f2"
+  },
+  "implementation_sha": "sha256:central-implementation-v1:d991804877cfe9dc1584ae2f0736ad1935daa27db77263736ce20c33567a5847",
+  "depth": 2,
+  "environment": {
+    "backend": "disposable-local-postgresql",
+    "isolation": "temporary cluster with one schema per test, created and removed by the fixture",
+    "tool_versions": {
+      "postgresql": "18.7",
+      "python": "3.12.14",
+      "pytest": "9.1.1"
+    }
+  },
+  "execution": {
+    "seed": null,
+    "kind": "re-verification-of-a-changed-implementation",
+    "suite": "nix shell nixpkgs#postgresql --command uv run --frozen pytest -q (AUDITCTL_TEST_ATTRIBUTION_QUERY set; locally built auditctl 0.3.0 wheel in dist/)",
+    "passed": 586,
+    "failed": 0,
+    "skipped": 0,
+    "counterexamples_found": 0
+  },
+  "claims": [
+    {
+      "property": "The full suite, with the disposable PostgreSQL owner tests and the locally built wheel's release contract, passes against auditctl 0.3.0 release metadata",
+      "result": "example-tested",
+      "evidence": [
+        "The digest covers central source, migration and schema files plus pyproject.toml. The 0.2.0 to 0.3.0 commit changes only the version literal among them; the source change before it is recorded in central-observation-ingest-storage-admission-2026-12-23.json."
+      ]
+    }
+  ],
+  "counterexamples": [],
+  "notes": [
+    "Commissioned as the auditctl 0.3.0 release preparation. No tag, publication or deployment is claimed.",
+    "No earlier release packet was edited."
+  ]
+}

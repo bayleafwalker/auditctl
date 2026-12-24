@@ -8,7 +8,15 @@ from datetime import datetime
 from typing import Any
 
 from .central_schema import require_runtime_compatibility
-from .validation import RECORD_CLASSES, canonical_payload_json, validate_event_object
+from .ndjson import MAX_EVENT_LINE_BYTES
+from .validation import (
+    EVENT_ID_RE,
+    RECORD_CLASSES,
+    TIMESTAMP_RE,
+    canonical_json,
+    canonical_payload_json,
+    validate_event_object,
+)
 
 MAX_READ_LIMIT = 100
 EVENT_ID_LOCK_NAMESPACE = "auditctl-central-event-id"
@@ -20,6 +28,10 @@ class IngestError(RuntimeError):
 
 class IngestConflictError(IngestError):
     """A stable producer or event identity was reused for different content."""
+
+
+class IngestUnstorableError(IngestError):
+    """The ledger cannot hold this record without changing or exceeding it."""
 
 
 class IngestGapError(IngestError):
@@ -98,7 +110,7 @@ def prepare_observation(event: dict[str, Any]) -> PreparedObservation:
             "central audit ingestion accepts these record classes only: "
             + ", ".join(RECORD_CLASSES)
         )
-    if event.get("schema_version") != 1:
+    if type(event.get("schema_version")) is not int or event["schema_version"] != 1:
         raise ValueError(
             "central audit ingestion supports observation schema version 1"
         )
@@ -205,6 +217,11 @@ def _is_event_id_unique_violation(exc: BaseException) -> bool:
     )
 
 
+def _is_data_error(exc: BaseException) -> bool:
+    """Recognize the driver's DB-API DataError without importing a driver."""
+    return any(cls.__name__ == "DataError" for cls in type(exc).__mro__)
+
+
 def ingest_observation(
     conn: Any, event: dict[str, Any], *, schema: str
 ) -> IngestReceipt:
@@ -213,6 +230,14 @@ def ingest_observation(
     Exact retries retain the original receipt identity. Changed content under
     an existing origin tuple or event ID is rejected. A gap admits no partial
     state and reports the next expected sequence.
+
+    A new record is refused when it exceeds the local shard line bound or when the
+    ledger's jsonb column would not return the payload its digest names (a float
+    such as 1e16 returns as an integer, -0.0 loses its sign, and NUL is refused by
+    PostgreSQL). So is an old spelling of a timestamp or event id: PostgreSQL would
+    read some of those timestamps as another instant. The authored NDJSON line stays
+    the evidence, and its digest can still be derived. Exact retries of a
+    record admitted earlier are answered before these checks.
     """
     item = prepare_observation(event)
     with conn.transaction():
@@ -286,6 +311,24 @@ def ingest_observation(
             if item.origin_seq != expected:
                 raise IngestGapError(item.origin_stream_id, expected, item.origin_seq)
 
+            # Same measure as the producer's own append bound, so no line that
+            # auditctl can write is refused here.
+            if len(canonical_json(event).encode("utf-8")) + 1 > MAX_EVENT_LINE_BYTES:
+                raise IngestUnstorableError(
+                    f"observation exceeds the {MAX_EVENT_LINE_BYTES}-byte record limit"
+                )
+
+            if not (
+                TIMESTAMP_RE.match(item.occurred_at)
+                and TIMESTAMP_RE.match(item.producer_created_at)
+                and EVENT_ID_RE.match(item.event_id)
+            ):
+                raise IngestUnstorableError(
+                    "observation uses an old timestamp or event id form that the "
+                    "central ledger does not admit"
+                )
+
+            payload_json = canonical_payload_json(item.payload)
             try:
                 cur.execute(
                     f"""
@@ -298,7 +341,7 @@ def ingest_observation(
                         %s, %s, %s, %s, %s, %s, %s, %s,
                         %s, %s, %s, %s, %s::jsonb, %s, %s, %s
                     )
-                    RETURNING observation_id, ingest_offset, ingested_at
+                    RETURNING observation_id, ingest_offset, ingested_at, payload
                     """,
                     (
                         item.origin_stream_id,
@@ -313,7 +356,7 @@ def ingest_observation(
                         item.basis_revision,
                         item.correlation_id,
                         item.causation_id,
-                        canonical_payload_json(item.payload),
+                        payload_json,
                         item.payload_sha256,
                         item.record_sha256,
                         item.producer_created_at,
@@ -324,9 +367,18 @@ def ingest_observation(
                     raise IngestConflictError(
                         "event_id already identifies a different origin record"
                     ) from exc
+                if _is_data_error(exc):
+                    # The driver's message quotes the rejected payload.
+                    raise IngestUnstorableError(
+                        "observation contains a value the central ledger cannot store"
+                    ) from None
                 raise
             observation = cur.fetchone()
             assert observation is not None
+            if canonical_payload_json(observation["payload"]) != payload_json:
+                raise IngestUnstorableError(
+                    "observation payload would not survive central storage unchanged"
+                )
             cur.execute(
                 f"""
                 INSERT INTO "{schema}".ingest_receipt (

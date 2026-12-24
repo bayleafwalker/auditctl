@@ -1,0 +1,40 @@
+name: Contract checks
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  full-suite:
+    # Without this the whole suite first runs at release time. The runner image
+    # ships PostgreSQL.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: bayleafwalker/agentops
+          ref: 7b5c02a14bee88e7c19ed81f4f510800c0160a8c
+          path: agentops-query
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen --extra dev
+      - name: Full suite with PostgreSQL
+        env:
+          AUDITCTL_TEST_ATTRIBUTION_QUERY: ${{ github.workspace }}/agentops-query/scripts/query_audit_attribution.py
+        run: |
+          bin="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"
+          export PATH="$bin:$PATH"
+          initdb --version
+          uv run --frozen pytest -q -rs --junitxml=report.xml
+      - name: Require that no PostgreSQL test was skipped or left out
+        run: python3 verification/check_tests_ran.py report.xml tests.test_central_pg_integration
+  independent-vectors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: go run verification/vectors/go/main.go verification/vectors/auditctl-central-v1.json

@@ -4,12 +4,20 @@ import json
 import hashlib
 import re
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 VALID_REF_PREFIXES = ("wi:", "ka:", "ad:", "sha:", "pr:", "sprint:", "capsule:", "baseline:")
-EVENT_ID_RE = re.compile(r"^ad:[0-9A-HJKMNP-TV-Z]{26}$")
-SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+EVENT_ID_RE = re.compile(r"ad:[0-9A-HJKMNP-TV-Z]{26}\Z")
+# Releases up to 0.2.0 also admitted one trailing newline. Shards are append-only,
+# so what was admitted once must stay readable; nothing new may use it.
+RECORDED_EVENT_ID_RE = re.compile(r"ad:[0-9A-HJKMNP-TV-Z]{26}\n?\Z")
+SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
+# The form for everything new. Python also parses other separators and shortened
+# forms, and PostgreSQL reads some of those as a time-zone letter.
+TIMESTAMP_RE = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z\Z"
+)
 IMMUTABLE_RESULT_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 IMMUTABLE_RESULT_REF_RE = re.compile(r"^artifact:sha256:[0-9a-f]{64}$")
 ACTIONQ_SESSION_EXIT_BOUNDS = {
@@ -117,31 +125,45 @@ ENVELOPE_FIELDS = {
 
 
 def validate_timestamp(value: str) -> str:
+    """Validate a timestamp that is about to be written or used as a query bound."""
+    validate_recorded_timestamp(value)
+    if TIMESTAMP_RE.match(value) is None:
+        raise ValueError("invalid timestamp: expected YYYY-MM-DDTHH:MM:SS[.fraction]Z")
+    return value
+
+
+def validate_recorded_timestamp(value: str) -> str:
+    """Accept every spelling that an existing shard line may already carry."""
     if not value.endswith("Z"):
         raise ValueError("timestamp must be an ISO UTC value ending in Z")
     try:
         datetime.fromisoformat(value[:-1] + "+00:00")
-    except ValueError as exc:
-        raise ValueError(f"invalid timestamp: {value}") from exc
+    except ValueError:
+        # Refusals name the field, never its content, and drop the cause because
+        # datetime's own message quotes the value. A misplaced credential would
+        # otherwise reach stderr, hook logs, adapter rejections and traces.
+        raise ValueError("invalid timestamp: not an ISO UTC value") from None
     return value
 
 
 def parse_timestamp(value: str) -> datetime:
-    """Parse a validated UTC timestamp, including optional fractional seconds."""
-    return datetime.fromisoformat(validate_timestamp(value)[:-1] + "+00:00")
+    """Parse a recorded UTC timestamp, including optional fractional seconds."""
+    parsed = datetime.fromisoformat(validate_recorded_timestamp(value)[:-1] + "+00:00")
+    # In a date without a time Python reads the "+" as the separator, not an offset.
+    return parsed.replace(tzinfo=timezone.utc)
 
 
 def validate_event_id(value: str) -> str:
-    if not EVENT_ID_RE.match(value):
-        raise ValueError(f"invalid audit event id: {value}")
+    if not RECORDED_EVENT_ID_RE.match(value):
+        raise ValueError("invalid audit event id: expected ad:<26-character ULID>")
     return value
 
 
 def validate_refs(refs: list[str]) -> list[str]:
-    for ref in refs:
+    for position, ref in enumerate(refs, start=1):
         if not ref.startswith(VALID_REF_PREFIXES):
             prefixes = ", ".join(VALID_REF_PREFIXES)
-            raise ValueError(f"invalid ref '{ref}'; expected one of: {prefixes}")
+            raise ValueError(f"invalid ref at position {position}; expected one of: {prefixes}")
     return refs
 
 
@@ -204,7 +226,7 @@ def validate_actionq_session_exit_metadata(event: dict[str, Any]) -> None:
         )
     expected_actor = f"actionq:{runtime_session_id}"
     if event.get("actor") != expected_actor:
-        raise ValueError(f"actor must equal {expected_actor!r} for activated dispatch-result metadata")
+        raise ValueError("actor must equal actionq:<runtime_session_id> for activated dispatch-result metadata")
 
     for key, limit in ACTIONQ_SESSION_EXIT_BOUNDS.items():
         value = metadata[key]
@@ -357,7 +379,7 @@ def validate_resolved_context(event: dict[str, Any]) -> None:
     known = set(RESOLVED_CONTEXT_FIELDS) | set(RESOLVED_CONTEXT_OPTIONAL_FIELDS)
     unknown = sorted(set(context) - known)
     if unknown:
-        raise ValueError(f"unknown resolved_context field(s): {', '.join(unknown)}")
+        raise ValueError(f"{len(unknown)} unknown resolved_context field(s)")
     for key in RESOLVED_CONTEXT_FIELDS:
         if not isinstance(context[key], str) or not context[key]:
             raise ValueError(f"resolved_context.{key} must be a non-empty string")
@@ -366,13 +388,17 @@ def validate_resolved_context(event: dict[str, Any]) -> None:
 
 
 def validate_event_object(event: dict[str, Any]) -> dict[str, Any]:
+    """Validate a recorded event, in any form that was ever admitted.
+
+    Entry points for new events check ``validate_timestamp`` themselves.
+    """
     required = {"id", "ts", "type", "actor", "summary", "refs", "source", "metadata", "created_at"}
     missing = sorted(required - set(event))
     if missing:
         raise ValueError(f"missing required field(s): {', '.join(missing)}")
     validate_event_id(str(event["id"]))
-    validate_timestamp(str(event["ts"]))
-    validate_timestamp(str(event["created_at"]))
+    validate_recorded_timestamp(str(event["ts"]))
+    validate_recorded_timestamp(str(event["created_at"]))
     if not isinstance(event["refs"], list) or not all(isinstance(r, str) for r in event["refs"]):
         raise ValueError("refs must be a list of strings")
     validate_refs(event["refs"])
@@ -403,6 +429,10 @@ def validate_event_object(event: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("event_type must match the audit event type")
         if event["occurred_at"] != event["ts"]:
             raise ValueError("occurred_at must match the audit timestamp")
+        # This and the payload comparison are Python equality, in which 1, 1.0 and
+        # True are equal, because releases up to 0.2.0 admitted such lines. The
+        # digest covers the event's own fields, and the index keeps those.
+        # prepare_observation is exact.
         if event["schema_version"] != 1:
             raise ValueError("schema_version must be 1")
         if event["record_class"] not in RECORD_CLASSES:

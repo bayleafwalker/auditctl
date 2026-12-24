@@ -14,7 +14,12 @@ import re
 import stat
 from typing import Any
 
-from .validation import EVENT_ID_RE, canonical_payload_json, validate_timestamp
+from .validation import (
+    EVENT_ID_RE,
+    canonical_payload_json,
+    validate_recorded_timestamp,
+    validate_timestamp,
+)
 
 
 SEMANTIC_SCHEMA = "semantic-observation/v1"
@@ -217,7 +222,9 @@ def interpretation_key(result: dict[str, Any]) -> str:
     return f"sha256:{digest}"
 
 
-def validate_result(result: Any, manifest_sha256: str) -> dict[str, Any]:
+def validate_result(
+    result: Any, manifest_sha256: str, *, recorded: bool = False
+) -> dict[str, Any]:
     """Validate a semantic result against a verified source snapshot manifest."""
     result = _exact_fields(result, _RESULT_FIELDS, "semantic observation")
     if result["schema_version"] != SEMANTIC_SCHEMA:
@@ -261,7 +268,7 @@ def validate_result(result: Any, manifest_sha256: str) -> dict[str, Any]:
     _digest(result["prompt_or_recipe_digest"], "prompt_or_recipe_digest")
     extracted_at = _bounded_string(result["extracted_at"], "extracted_at", 32)
     try:
-        validate_timestamp(extracted_at)
+        (validate_recorded_timestamp if recorded else validate_timestamp)(extracted_at)
     except (AttributeError, TypeError) as error:
         raise SemanticObservationError("extracted_at must be an ISO UTC timestamp") from error
     generation = result["analysis_generation"]
@@ -309,7 +316,7 @@ def validate_semantic_event(event: dict[str, Any]) -> None:
     basis_match = _ARTIFACT_SHA256.fullmatch(basis_ref) if type(basis_ref) is str else None
     if basis_match is None:
         raise SemanticObservationError("source_basis_ref must be content-addressed")
-    validate_result(semantic, basis_match.group(1))
+    validate_result(semantic, basis_match.group(1), recorded=True)
     recorded_result_digest = _digest(metadata["semantic_result_sha256"], "semantic_result_sha256")
     canonical_result = canonical_payload_json(semantic).encode("utf-8")
     actual_result_digest = f"sha256:{hashlib.sha256(canonical_result).hexdigest()}"

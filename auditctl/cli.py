@@ -4,7 +4,7 @@ import json
 import hashlib
 import os
 import shlex
-import shutil
+import sqlite3
 from difflib import get_close_matches
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -743,6 +743,32 @@ def _index_only_message(index_only, *, shard_count: int, shard_events: int) -> s
     )
 
 
+_DAMAGED_LEDGER_HINT = (
+    "If the ledger file is damaged, stop its writers, move it and any -wal and -shm "
+    "files beside it to another directory, and run rebuild again. Rows that no shard "
+    "carries then exist only in the moved files."
+)
+_REBUILD_HINTS = {
+    "backup_failed": "The backup beside the ledger could not be written. Nothing was changed.",
+    "destination_unreadable": "SQLite could not read the ledger. Nothing was changed.",
+    "destination_unwritable": (
+        "SQLite could not write the ledger or its backup, for example because the disk "
+        "is full or the file is read-only. Nothing was changed."
+    ),
+}
+
+
+def _rebuild_rejection(exc: ImportInputError | db.ImportValidationError) -> click.ClickException:
+    message = f"rebuild rejected [{exc.code}]"
+    if isinstance(exc, ImportInputError):
+        message += f": {exc.location}"
+    if getattr(exc, "damaged", False):
+        message += f"\n{_DAMAGED_LEDGER_HINT}"
+    elif exc.code in _REBUILD_HINTS:
+        message += f"\n{_REBUILD_HINTS[exc.code]}"
+    return click.ClickException(message)
+
+
 @cli.command("rebuild", short_help="Rebuild sqlite from NDJSON shards")
 @click.option("--from-ndjson", "from_ndjson", required=True, help="Shard file, directory, or glob")
 @click.option("--replace", is_flag=True, default=False, help="Replace current sqlite db after creating a backup")
@@ -782,7 +808,7 @@ def rebuild_cmd(from_ndjson, replace, dry_run, allow_index_only) -> None:
             accepted_missing_seqs=accepted_missing_seqs,
         )
     except (ImportInputError, db.ImportValidationError) as exc:
-        raise click.ClickException(f"rebuild rejected [{exc.code}]") from exc
+        raise _rebuild_rejection(exc) from exc
     except (OSError, ValueError) as exc:
         raise click.ClickException(str(exc)) from exc
 
@@ -798,17 +824,26 @@ def rebuild_cmd(from_ndjson, replace, dry_run, allow_index_only) -> None:
         click.echo(summary)
         return
 
-    if replace and paths.db_path.exists():
-        backup = paths.db_path.with_name(paths.db_path.name + f".bak-{_now().replace(':', '').replace('-', '')}")
-        backup.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(paths.db_path), str(backup))
-
-    conn = db.connect(paths.db_path)
     try:
-        db.init_db(conn)
-        imported, skipped = db.import_events(conn, events, accepted_missing_seqs)
-    finally:
-        conn.close()
+        if replace:
+            imported, skipped = db.replace_events(
+                paths.db_path,
+                events,
+                accepted_missing_seqs,
+                accepted_index_only_ids=frozenset(event["id"] for event in index_only),
+                stamp=_now().replace(":", "").replace("-", ""),
+            )
+        else:
+            conn = db.connect(paths.db_path)
+            try:
+                db.init_db(conn)
+                imported, skipped = db.import_events(conn, events, accepted_missing_seqs)
+            finally:
+                conn.close()
+    except db.ImportValidationError as exc:
+        raise _rebuild_rejection(exc) from exc
+    except sqlite3.DatabaseError as exc:
+        raise _rebuild_rejection(db.ledger_error(exc, "destination_unwritable")) from exc
     message = f"Rebuilt audit db from {len(input_paths)} shard(s): {imported} imported, {skipped} skipped."
     if index_only:
         message += f" {len(index_only)} index-only event(s) were discarded on request."

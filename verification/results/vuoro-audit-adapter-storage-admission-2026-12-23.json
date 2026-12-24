@@ -1,0 +1,49 @@
+{
+  "schema_version": "verification-result/v1",
+  "context_id": "auditctl.vuoro-audit-adapter",
+  "contract_ref": {
+    "doc_id": "auditctl-central-observation-ingest",
+    "revision": "sha256:7093396ab75785f2ab12915419febf27e654e8507f9193b2162a6d3e6b9075c7"
+  },
+  "implementation_sha": "sha256:vuoro-audit-adapter-v1:1e967b0cdf6dfaf0566429aa4725dfc6cfcb5c0ab6c05e96fecd573208fa0cb6",
+  "depth": 2,
+  "environment": {
+    "backend": "disposable-local-postgresql with temporary NDJSON and SQLite",
+    "isolation": "adapter called directly; no HTTP service or issued identity",
+    "tool_versions": {
+      "postgresql": "18.7",
+      "python": "3.12.14",
+      "pytest": "9.1.1"
+    }
+  },
+  "execution": {
+    "seed": null,
+    "suite": "nix shell nixpkgs#postgresql --command uv run --frozen pytest -q (AUDITCTL_TEST_ATTRIBUTION_QUERY set)",
+    "passed": 585,
+    "failed": 0,
+    "skipped": 1,
+    "skip_reason": "release wheel is built by the release workflow"
+  },
+  "claims": [
+    {
+      "property": "adapter rejections and their exception chains do not contain a credential planted in the observation, including when PostgreSQL refuses the value",
+      "result": "example-tested",
+      "evidence": [
+        "test_adapter_rejection_and_its_trace_never_quote_the_observation",
+        "test_database_refusal_never_quotes_the_payload"
+      ]
+    },
+    {
+      "property": "a lost response is retried through a new adapter instance and returns the stable receipt",
+      "result": "example-tested",
+      "evidence": [
+        "test_vuoro_adapter_retries_local_outbox_across_service_restart"
+      ]
+    }
+  ],
+  "counterexamples": [],
+  "notes": [
+    "Commissioned by agentops#2485 (AU-K01) and auditctl#2740 (EC-07). Disposable PostgreSQL and temporary repositories only; no deployment, live import or cutover. No earlier packet was edited.",
+    "The previous context is archived at verification/contexts/archive/vuoro-audit-adapter-2026-12-23-pre-storage-admission.json."
+  ]
+}
