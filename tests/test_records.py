@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
 
-from auditctl import contract
+from auditctl import contract, db
 from auditctl.cli import cli
 from auditctl.records import RecordRefused, decode_line
 from auditctl.validation import with_observation_envelope
@@ -157,3 +158,38 @@ def test_a_new_event_is_a_published_event(repo_root: Path) -> None:
     record = decode_line(shard.read_bytes())
     contract.check("PublishedEvent", record.event)
     contract.check("SubmitRequest", {"observation": record.event})
+
+
+@pytest.mark.parametrize("version", range(1, len(db._MIGRATIONS) + 1))
+def test_a_restored_old_ledger_reads_with_the_meaning_of_its_shard(repo_root: Path, version: int) -> None:
+    """No storage migration is new here: the existing ones must keep every old value."""
+    event = _event(detail="d", refs=["wi:1"], metadata={"n": 1, "f": 1.0, "t": True, "big": 2**60})
+    if version >= 2:
+        event = _enveloped(event, decision=True)
+    if version >= 3:
+        event["resolved_context"] = CONTEXT
+    ledger = repo_root / ".auditctl/auditctl.db"
+    ledger.parent.mkdir()
+    conn = sqlite3.connect(ledger)
+    conn.execute("CREATE TABLE schema_version (version INTEGER NOT NULL)")
+    conn.execute("INSERT INTO schema_version VALUES (?)", (version,))
+    for migrate in db._MIGRATIONS[:version]:
+        migrate(conn)
+    columns = [row[1] for row in conn.execute("PRAGMA table_info(audit_event)") if row[1] != "stream_class"]
+    values = [event.get(name) for name in columns]
+    conn.execute(
+        f"INSERT INTO audit_event ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})",
+        [json.dumps(value) if isinstance(value, (dict, list)) else value for value in values],
+    )
+    conn.commit()
+    conn.close()
+
+    listed = CliRunner().invoke(cli, ["list", "--json"])
+    assert listed.exit_code == 0, listed.output
+    [read] = json.loads(listed.output)
+    record = decode_line(_line(event))
+    assert {key: json.dumps(read[key], sort_keys=True) for key in event} == {
+        key: json.dumps(value, sort_keys=True) for key, value in record.event.items()
+    }
+    # The restored row still gives the digest that the authored line had.
+    assert decode_line(_line({key: read[key] for key in event})).record_sha256 == record.record_sha256
