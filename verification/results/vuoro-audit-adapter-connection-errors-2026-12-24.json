@@ -1,0 +1,45 @@
+{
+  "schema_version": "verification-result/v1",
+  "context_id": "auditctl.vuoro-audit-adapter",
+  "contract_ref": {
+    "doc_id": "auditctl-central-observation-ingest",
+    "revision": "sha256:7093396ab75785f2ab12915419febf27e654e8507f9193b2162a6d3e6b9075c7"
+  },
+  "implementation_sha": "sha256:vuoro-audit-adapter-v1:2925fa5e0aa6d19e4cdcc546d088d789628fb1dbafccc6628f037c32b81ea891",
+  "depth": 2,
+  "environment": {
+    "backend": "disposable-local-postgresql with temporary NDJSON and SQLite",
+    "isolation": "adapter called directly; no HTTP service or issued identity",
+    "tool_versions": {
+      "postgresql": "18.7",
+      "python": "3.13.16",
+      "pytest": "9.1.1"
+    }
+  },
+  "execution": {
+    "seed": null,
+    "kind": "re-verification-of-a-changed-implementation",
+    "suite": "nix shell nixpkgs#postgresql --command uv run --frozen pytest -q (AUDITCTL_TEST_ATTRIBUTION_QUERY set)",
+    "passed": 614,
+    "failed": 2,
+    "skipped": 1,
+    "skip_reason": "release wheel is built by the release workflow",
+    "counterexamples_found": 0
+  },
+  "claims": [
+    {
+      "property": "a connection that cannot be opened is reported without any text from the database driver, in the output, in the exception and in the errors attached to it",
+      "result": "example-tested",
+      "evidence": [
+        "test_adapter_operations",
+        "test_adapter_closes_the_connection_and_keeps_later_errors"
+      ]
+    }
+  ],
+  "counterexamples": [],
+  "notes": [
+    "Measured before this record existed: the only two failures were the digest checks that ask for it. They passed when run again with it in place.",
+    "Commissioned as the auditctl 0.3.1 release preparation. Adapter called directly; no deployment.",
+    "No earlier packet was edited."
+  ]
+}

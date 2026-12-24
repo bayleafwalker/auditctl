@@ -3,9 +3,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from dataclasses import asdict, dataclass
 from importlib import resources
-from typing import Any, Sequence
+from typing import Any, NoReturn, Sequence
 
 from vuoro_schema_runtime import (
     MigrationAsset,
@@ -508,18 +509,35 @@ def _connect(dsn: str) -> Any:
         raise CentralSchemaError(
             "central schema commands require auditctl[central]"
         ) from exc
-    return psycopg.connect(dsn, row_factory=dict_row)
+    try:
+        return psycopg.connect(dsn, row_factory=dict_row)
+    except Exception as exc:  # noqa: BLE001 - only the kind of error is kept
+        kind = type(exc).__name__
+    # Raised after the handler, so that the driver's error is not attached.
+    raise CentralSchemaError(f"cannot connect to the central database ({kind})")
 
 
 def _env_dsn(name: str) -> str:
     value = os.environ.get(name)
     if not value:
-        raise CentralSchemaError(f"{name} is required")
+        raise CentralSchemaError(
+            "the environment variable named by --dsn-env is not set"
+        )
     return value
 
 
+class _Parser(argparse.ArgumentParser):
+    """Usage errors name options, not values."""
+
+    def error(self, message: str) -> NoReturn:
+        # This one names only options of this command.
+        if not message.startswith("the following arguments are required: "):
+            message = "invalid arguments; run with --help"
+        super().error(message)
+
+
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="auditctl-central-schema")
+    parser = _Parser(prog="auditctl-central-schema")
     commands = parser.add_subparsers(dest="command", required=True)
     migrate_parser = commands.add_parser("migrate")
     migrate_parser.add_argument("--schema", default="audit")
@@ -540,6 +558,14 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    try:
+        return _run(args)
+    except CentralSchemaError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
+def _run(args: argparse.Namespace) -> int:
     dsn = _env_dsn(args.dsn_env)
     with _connect(dsn) as conn:
         if args.command == "migrate":

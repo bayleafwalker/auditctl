@@ -1,0 +1,48 @@
+{
+  "schema_version": "verification-result/v1",
+  "context_id": "auditctl.central-observation-ingest",
+  "contract_ref": {
+    "doc_id": "auditctl-vuoro-served-audit-alignment",
+    "revision": "git:0751c6a77cacc5a2dd016705a5d2e9756a3216f2"
+  },
+  "implementation_sha": "sha256:central-implementation-v1:5fae0dc14a3ff18529dff693e3c16ed1217aabdaec9ae4be006e00aeb778a60f",
+  "depth": 2,
+  "environment": {
+    "backend": "disposable-local-postgresql",
+    "isolation": "temporary cluster with one schema per test, created and removed by the fixture",
+    "tool_versions": {
+      "postgresql": "18.7",
+      "python": "3.13.16",
+      "pytest": "9.1.1"
+    }
+  },
+  "execution": {
+    "seed": null,
+    "kind": "re-verification-of-a-changed-implementation",
+    "suite": "nix shell nixpkgs#postgresql --command uv run --frozen pytest -q (AUDITCTL_TEST_ATTRIBUTION_QUERY set)",
+    "passed": 614,
+    "failed": 2,
+    "skipped": 1,
+    "skip_reason": "release wheel is built by the release workflow",
+    "counterexamples_found": 0
+  },
+  "claims": [
+    {
+      "property": "a connection that cannot be opened is reported without any text from the database driver, in the output, in the exception and in the errors attached to it",
+      "result": "example-tested",
+      "evidence": [
+        "test_schema_commands",
+        "test_unset_variable_is_not_named",
+        "test_misplaced_values_are_not_repeated",
+        "test_names_are_refused_without_their_value",
+        "test_any_kind_of_error_while_connecting"
+      ]
+    }
+  ],
+  "counterexamples": [],
+  "notes": [
+    "Measured before this record existed: the only two failures were the digest checks that ask for it. They passed when run again with it in place.",
+    "Commissioned as the auditctl 0.3.1 release preparation. No tag, publication or deployment is claimed.",
+    "No earlier release packet was edited."
+  ]
+}

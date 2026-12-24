@@ -8,11 +8,11 @@ installed and keeps all admission rules in :mod:`auditctl.central`.
 
 from __future__ import annotations
 
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, contextmanager
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
-from typing import Any, Callable, NoReturn
+from typing import Any, Callable, Iterator, NoReturn
 from uuid import UUID
 
 from vuoro_adapter_kit import (
@@ -346,6 +346,32 @@ class VuoroAuditAdapter:
     def _reject(self, code: str, message: str, http_status: int) -> NoReturn:
         raise self.rejection_factory(code, message, http_status)
 
+    @contextmanager
+    def _connection(self) -> Iterator[Any]:
+        """Open a connection without passing on what the driver says if it fails."""
+
+        manager = None
+        try:
+            manager = self.connection_factory()
+            conn = manager.__enter__()
+        except Exception as exc:  # noqa: BLE001 - only the kind of error is kept
+            manager = None
+            kind = type(exc).__name__
+        if manager is None:
+            # Raised after the handler, so that the driver's error is not attached.
+            self._reject(
+                "audit-database-unavailable",
+                f"the audit database is not reachable ({kind})",
+                503,
+            )
+        try:
+            yield conn
+        except BaseException as exc:
+            if not manager.__exit__(type(exc), exc, exc.__traceback__):
+                raise
+        else:
+            manager.__exit__(None, None, None)
+
     def submit_observation(self, arguments: dict[str, Any], context: Any) -> dict[str, Any]:
         if not getattr(context, "idempotency_key", None):
             self._reject(
@@ -354,7 +380,7 @@ class VuoroAuditAdapter:
                 400,
             )
         try:
-            with self.connection_factory() as conn:
+            with self._connection() as conn:
                 receipt = ingest_observation(
                     conn, arguments["observation"], schema=self.schema
                 )
@@ -377,7 +403,7 @@ class VuoroAuditAdapter:
             receipt_id = arguments.get("receipt_id")
             if receipt_id is not None:
                 receipt_id = _uuid_text(receipt_id, "receipt_id")
-            with self.connection_factory() as conn:
+            with self._connection() as conn:
                 receipt = get_receipt(
                     conn,
                     schema=self.schema,
@@ -398,7 +424,7 @@ class VuoroAuditAdapter:
                 origin_stream_id = _uuid_text(
                     origin_stream_id, "origin_stream_id"
                 )
-            with self.connection_factory() as conn:
+            with self._connection() as conn:
                 rows = list_observations(
                     conn,
                     schema=self.schema,
@@ -422,7 +448,7 @@ class VuoroAuditAdapter:
             origin_stream_id = _uuid_text(
                 arguments["origin_stream_id"], "origin_stream_id"
             )
-            with self.connection_factory() as conn:
+            with self._connection() as conn:
                 status = get_stream_status(
                     conn,
                     schema=self.schema,
@@ -436,7 +462,7 @@ class VuoroAuditAdapter:
 
     def compatibility(self) -> dict[str, Any]:
         """Return the read-only state used by service startup and handshake."""
-        with self.connection_factory() as conn:
+        with self._connection() as conn:
             return check_compatibility(
                 conn, schema=self.schema, expected_role_kind="runtime"
             ).to_dict()
