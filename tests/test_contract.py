@@ -318,6 +318,7 @@ def test_every_request_the_released_catalog_accepts_is_still_accepted() -> None:
 def test_the_package_ships_the_schemas_and_not_the_generated_clients() -> None:
     settings = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["setuptools"]
     # The clients need packages that auditctl does not install.
+    assert settings["include-package-data"] is False
     assert settings["packages"]["find"]["exclude"] == ["auditctl.evidence_contract*"]
     shipped = {
         path.relative_to(BUNDLE).as_posix()
