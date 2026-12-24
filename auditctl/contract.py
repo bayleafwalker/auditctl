@@ -14,7 +14,7 @@ from importlib import resources
 from typing import Any, Mapping
 
 # Changes with each regeneration; contracts/generate.sh prints the new value.
-INTEGRITY_SHA256 = "98ccd538d5235f6fc9305a024280c9a1a129ff09945302246ed5e65b218fff3c"
+INTEGRITY_SHA256 = "516e81b7e864ba1c18e78a4689dbc3ff128df47ba382a31f5a46f5a17140c40c"
 
 _DIALECT = "https://json-schema.org/draft/2020-12/schema"
 _ANNOTATIONS = {"$id", "$schema", "description"}

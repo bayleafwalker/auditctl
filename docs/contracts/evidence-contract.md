@@ -57,7 +57,7 @@ A record is read by the decoder for its own version, and each form keeps its sch
 
 Another version is refused by name, even if everything else would fit version 1. A
 partial envelope is refused too. The decoded record links to the original through the
-SHA-256 of the exact line, and the line is never rewritten. Early releases also wrote
+SHA-256 of the exact line, and the line is never rewritten. Early releases also admitted
 `true` or `1.0` as the version; those lines decode, but have no record digest.
 
 No storage migration belongs to this contract. The existing SQLite and PostgreSQL
@@ -95,7 +95,9 @@ carries the content. `auditctl.evidence.open_artifact` refuses a reference that 
 cite, and prints the manifest digest. Keep that digest apart from the set.
 `auditctl evidence-verify` checks every byte against it. The set can then be used
 anywhere: `auditctl rebuild --from-ndjson SET/shards`. A set with a stream gap can be
-verified but not rebuilt into a new ledger.
+verified but not rebuilt into a new ledger. A set with two different records under one
+event ID or sequence number is refused. An export that fails halfway leaves a directory
+without a manifest: delete it before the next try.
 
 A shard holding a record from a stream that was not named with `--stream` is refused as
 a whole. Records from before origin streams need `--include-streamless`.

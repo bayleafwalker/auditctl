@@ -193,3 +193,28 @@ def test_a_restored_old_ledger_reads_with_the_meaning_of_its_shard(repo_root: Pa
     }
     # The restored row still gives the digest that the authored line had.
     assert decode_line(_line({key: read[key] for key in event})).record_sha256 == record.record_sha256
+
+
+@pytest.mark.parametrize("version", [0, 1])
+def test_the_retained_schema_decides(version: int, monkeypatch) -> None:
+    event = {
+        "id": "ad:01HWXYZ0000000000000000008", "ts": "2026-07-21T12:00:00Z", "type": "t", "actor": "a",
+        "summary": "s", "detail": None, "refs": [], "source": "x", "metadata": {},
+        "created_at": "2026-07-21T12:00:01Z",
+    }
+    if version:
+        event = with_observation_envelope(
+            event, origin_stream_id="40b89732-b2c7-4f60-98c2-199a960c2a20", origin_seq=1
+        )
+    line = json.dumps(event).encode()
+    assert decode_line(line).schema == f"RecordedEventV{version}"
+    asked = []
+
+    def refuse(name: str, value: object) -> None:
+        asked.append((name, value))
+        raise contract.ContractViolation("by the schema")
+
+    monkeypatch.setattr(contract, "check", refuse)
+    with pytest.raises(RecordRefused, match="by the schema"):
+        decode_line(line)
+    assert asked == [(f"RecordedEventV{version}", event)]

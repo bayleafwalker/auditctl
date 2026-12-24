@@ -130,10 +130,9 @@ def _uuid_text(value: Any, field: str) -> str:
     if not isinstance(value, str) or not value:
         raise ValueError(f"{field} must be a UUID")
     try:
-        UUID(value)
+        return str(UUID(value))
     except ValueError as error:
         raise ValueError(f"{field} must be a UUID") from error
-    return value
 
 
 @dataclass(frozen=True)
@@ -173,7 +172,13 @@ class VuoroAuditAdapter:
         else:
             manager.__exit__(None, None, None)
 
-    def _run(self, query: Callable[..., Any], *arguments: Any, **options: Any) -> Any:
+    def _run(
+        self,
+        query: Callable[..., Any],
+        *arguments: Any,
+        failure: str = "the audit database did not complete the request",
+        **options: Any,
+    ) -> Any:
         """Run one ledger query, without passing on what the driver says if it fails."""
         result = kind = None
         try:
@@ -189,7 +194,7 @@ class VuoroAuditAdapter:
             # Raised after the handler, so that the driver's error is not attached.
             self._reject(
                 "audit-database-unavailable",
-                f"the audit database did not complete the request ({kind})",
+                f"{failure} ({kind})",
                 503,
             )
         return result
@@ -213,7 +218,12 @@ class VuoroAuditAdapter:
             )
         self._check("audit.observation.submit", arguments, "audit-observation-invalid")
         try:
-            receipt = self._run(ingest_observation, arguments["observation"])
+            receipt = self._run(
+                ingest_observation,
+                arguments["observation"],
+                # The commit may have succeeded and only its answer been lost.
+                failure="the submission may have been stored; send the same record again",
+            )
         except IngestGapError as error:
             self._reject(
                 "audit-origin-sequence-gap",
@@ -254,6 +264,8 @@ class VuoroAuditAdapter:
     def read_observations(self, arguments: dict[str, Any], _context: Any) -> dict[str, Any]:
         self._check("audit.observation.list", arguments, "audit-read-invalid")
         after_offset = arguments.get("after_offset", 0)
+        if "\0" in arguments.get("event_type", ""):
+            self._reject("audit-read-invalid", "event_type holds a character no record can", 422)
         try:
             origin_stream_id = arguments.get("origin_stream_id")
             if origin_stream_id is not None:

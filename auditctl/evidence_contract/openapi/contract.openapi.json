@@ -1526,7 +1526,7 @@
         "additionalProperties": {
           "not": {}
         },
-        "description": "Try again later or repair the deployment. The request itself was not judged."
+        "description": "Try again later or repair the deployment. A submission may have been stored: send the same record again."
       },
       "Uuid": {
         "type": "string",

@@ -400,7 +400,7 @@ export type SubmittedEvent = {
 export type Text = string;
 
 /**
- * Try again later or repair the deployment. The request itself was not judged.
+ * Try again later or repair the deployment. A submission may have been stored: send the same record again.
  */
 export type Unavailable = {
     code: 'audit-schema-incompatible' | 'audit-database-unavailable';

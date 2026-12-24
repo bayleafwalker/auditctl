@@ -510,7 +510,7 @@ def _validate_import_batch(
                 "origin_discontinuity",
                 f"expected origin_seq {expected_seq}, got {event['origin_seq']}",
                 # Nothing but shards to read, and they lack part of the stream.
-                ledger_needed=stream is None,
+                ledger_needed=stream is None and event["origin_seq"] > expected_seq,
             )
         stream_id = str(event["origin_stream_id"])
         expected_seq += 1

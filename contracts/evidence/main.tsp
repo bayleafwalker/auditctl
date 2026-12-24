@@ -229,7 +229,7 @@ namespace AuditEvidence {
   model InvalidReceiptQuery { code: "audit-receipt-lookup-invalid"; message: string; }
   model InvalidRead { code: "audit-read-invalid"; message: string; }
   model InvalidStreamQuery { code: "audit-stream-status-invalid"; message: string; }
-  /** Try again later or repair the deployment. The request itself was not judged. */
+  /** Try again later or repair the deployment. A submission may have been stored: send the same record again. */
   model Unavailable {
     code: "audit-schema-incompatible" | "audit-database-unavailable";
     message: string;

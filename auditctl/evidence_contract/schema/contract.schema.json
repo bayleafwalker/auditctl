@@ -1297,7 +1297,7 @@
             "unevaluatedProperties": {
                 "not": {}
             },
-            "description": "Try again later or repair the deployment. The request itself was not judged."
+            "description": "Try again later or repair the deployment. A submission may have been stored: send the same record again."
         },
         "KeyRequiredResponse": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",

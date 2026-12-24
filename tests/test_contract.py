@@ -326,7 +326,7 @@ def test_the_package_ships_the_schemas_and_not_the_generated_clients() -> None:
         for pattern in settings["package-data"]["auditctl"] for path in (ROOT / "auditctl").glob(pattern)
     }
     assert shipped == {
-        "integrity.json", "operation-manifest.json", "openapi/contract.openapi.json", "schema/contract.schema.json",
+        "integrity.json", "operation-manifest.json", "schema/contract.schema.json",
     }
 
 
@@ -347,3 +347,18 @@ def _codes(schema: dict) -> list[str]:
     if "anyOf" in schema:
         return [code for item in schema["anyOf"] for code in _codes(item)]
     return schema.get("enum") or [schema["const"]]
+
+
+def test_a_changed_schema_file_is_not_loaded(tmp_path: Path, monkeypatch) -> None:
+    copied = tmp_path / "evidence_contract"
+    (copied / "schema").mkdir(parents=True)
+    for name in ("integrity.json", "operation-manifest.json", "schema/contract.schema.json"):
+        (copied / name).write_bytes((BUNDLE / name).read_bytes())
+    monkeypatch.setattr(contract.resources, "files", lambda _: tmp_path)
+    contract._load()
+    for name in ("integrity.json", "operation-manifest.json", "schema/contract.schema.json"):
+        original = (copied / name).read_bytes()
+        (copied / name).write_bytes(original + b"\n")
+        with pytest.raises(RuntimeError, match="integrity"):
+            contract._load()
+        (copied / name).write_bytes(original)

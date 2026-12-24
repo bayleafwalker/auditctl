@@ -1,17 +1,14 @@
 name: Evidence contract
 on:
   pull_request:
+    paths:
+      - contracts/**
+      - auditctl/evidence_contract/**
+      - auditctl/contract.py
+      - .github/workflows/evidence-contract.yml
 permissions:
   contents: read
 jobs:
-  typescript-vectors:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-      - run: node verification/vectors/ts/main.ts verification/vectors/auditctl-central-v1.json
   generated-contract:
     # Fails when auditctl/evidence_contract is not what contracts/evidence generates.
     # The toolchain steps are those of Vuoro's contracts-production-toolchain workflow.

@@ -719,6 +719,19 @@ def test_shards_that_lack_the_start_of_a_stream_say_that_the_ledger_is_needed(
     assert "rebuild rejected [origin_discontinuity]" in refused.output
     assert "put it back" in refused.output
 
+    # Two records with one number: the ledger would not help.
+    first, second = (
+        with_observation_envelope(
+            {**_base_event(), "id": f"ad:01HWXYZ000000000000000000{number}"},
+            origin_stream_id="40b89732-b2c7-4f60-98c2-199a960c2a20", origin_seq=1,
+        )
+        for number in (8, 9)
+    )
+    shard.write_text(json.dumps(first) + "\n" + json.dumps(second) + "\n")
+    refused = CliRunner().invoke(cli, argv)
+    assert "rebuild rejected [origin_discontinuity]" in refused.output
+    assert "put it back" not in refused.output
+
     shard.write_text(json.dumps(_base_event()) + "\n")
     assert CliRunner().invoke(cli, argv).exit_code == 0
 

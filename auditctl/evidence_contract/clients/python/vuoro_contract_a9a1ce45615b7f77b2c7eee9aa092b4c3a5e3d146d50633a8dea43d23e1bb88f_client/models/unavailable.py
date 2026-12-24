@@ -13,7 +13,7 @@ T = TypeVar("T", bound="Unavailable")
 
 @_attrs_define
 class Unavailable:
-    """Try again later or repair the deployment. The request itself was not judged.
+    """Try again later or repair the deployment. A submission may have been stored: send the same record again.
 
     Attributes:
         code (UnavailableCode):

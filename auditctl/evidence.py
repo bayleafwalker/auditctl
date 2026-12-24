@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from . import contract
+from .db import _canonical_import_record
 from .records import RecordRefused, decode_line
 from .source_preflight import SourcePreflightError, _json, _read_regular_file
 from .validation import parse_timestamp
@@ -92,16 +93,18 @@ def open_artifact(
     return raw
 
 
-def _citations(value: Any) -> Iterable[str]:
-    if isinstance(value, str):
-        if _CITATION.fullmatch(value):
-            yield value
-    elif isinstance(value, dict):
-        for child in value.values():
-            yield from _citations(child)
-    elif isinstance(value, list):
-        for child in value:
-            yield from _citations(child)
+def _citations(record: Any) -> Iterable[str]:
+    # Not recursive: a record may be nested as deep as the JSON reader allows.
+    waiting = [record]
+    while waiting:
+        value = waiting.pop()
+        if isinstance(value, str):
+            if _CITATION.fullmatch(value):
+                yield value
+        elif isinstance(value, dict):
+            waiting.extend(value.values())
+        elif isinstance(value, list):
+            waiting.extend(value)
 
 
 @dataclass
@@ -125,6 +128,7 @@ class _Contents:
 
 def _inspect(shards: Mapping[str, bytes], admitted: Collection[str | None] | None) -> _Contents:
     contents = _Contents()
+    seen: dict[Any, str] = {}
     for name, raw in shards.items():
         contents.line_counts[name] = 0
         for number, line in enumerate(raw.split(b"\n"), start=1):
@@ -140,8 +144,16 @@ def _inspect(shards: Mapping[str, bytes], admitted: Collection[str | None] | Non
                 raise EvidenceRefused(
                     "foreign_record", f"{name}, line {number} is not from an admitted stream"
                 )
+            identities = [event["id"]]
             if stream is not None:
+                identities.append((stream, event["origin_seq"]))
                 contents.streams.setdefault(stream, set()).add(event["origin_seq"])
+            # A repeated line is a retry. Two records under one identity can't be rebuilt.
+            digest = _sha256(_canonical_import_record(event).encode("utf-8", "surrogatepass"))
+            if any(seen.setdefault(identity, digest) != digest for identity in identities):
+                raise EvidenceRefused(
+                    "conflicting_records", f"{name}, line {number} differs from an earlier record"
+                )
             contents.cited.update(_citations(event))
     return contents
 

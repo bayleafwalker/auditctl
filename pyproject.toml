@@ -24,7 +24,7 @@ dev = ["pytest>=8", "jsonschema>=4.26", "psycopg[binary]>=3.2,<4"]
 testpaths = ["tests"]
 
 [tool.setuptools]
-# Only what package-data names, whatever an earlier build left behind.
+# Only what package-data names.
 include-package-data = false
 
 [tool.setuptools.packages.find]
@@ -36,7 +36,6 @@ exclude = ["auditctl.evidence_contract*"]
 "auditctl" = [
     "evidence_contract/integrity.json",
     "evidence_contract/operation-manifest.json",
-    "evidence_contract/openapi/*.json",
     "evidence_contract/schema/*.json",
 ]
 "auditctl.central_migrations" = ["versions/*.sql"]

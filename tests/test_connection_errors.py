@@ -246,19 +246,17 @@ def test_a_driver_error_during_an_operation_is_not_repeated(monkeypatch) -> None
     class Context:
         idempotency_key = "key"
 
-    for call in (
-        lambda: adapter.submit_observation({"observation": OBSERVATION}, Context()),
-        lambda: adapter.lookup_receipt({"event_id": OBSERVATION["id"]}, None),
-        lambda: adapter.read_observations({}, None),
-        lambda: adapter.stream_status({"origin_stream_id": OBSERVATION["origin_stream_id"]}, None),
-        lambda: adapter.schema_compatibility({}, None),
+    reading = "the audit database did not complete the request (OperationalError)"
+    storing = "the submission may have been stored; send the same record again (OperationalError)"
+    for text, call in (
+        (storing, lambda: adapter.submit_observation({"observation": OBSERVATION}, Context())),
+        (reading, lambda: adapter.lookup_receipt({"event_id": OBSERVATION["id"]}, None)),
+        (reading, lambda: adapter.read_observations({}, None)),
+        (reading, lambda: adapter.stream_status({"origin_stream_id": OBSERVATION["origin_stream_id"]}, None)),
+        (reading, lambda: adapter.schema_compatibility({}, None)),
     ):
         with pytest.raises(Rejected) as caught:
             call()
-        assert caught.value.args == (
-            "audit-database-unavailable",
-            "the audit database did not complete the request (OperationalError)",
-            503,
-        )
+        assert caught.value.args == ("audit-database-unavailable", text, 503)
         assert not fragments(said, everything(caught.value))
     assert closed == [psycopg.OperationalError] * 5

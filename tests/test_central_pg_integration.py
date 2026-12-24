@@ -14,6 +14,7 @@ import tempfile
 import threading
 import traceback
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Iterator
@@ -986,3 +987,44 @@ def test_a_revoked_reader_gets_no_content(postgres_dsn: str) -> None:
         assert refused.value.http_status == 503
         trace = "".join(traceback.format_exception(refused.value))
         assert CANARY not in trace and "permission denied" not in trace
+
+
+def test_a_submission_whose_commit_answer_is_lost_can_be_sent_again(postgres_dsn: str) -> None:
+    schema = _schema("audit_lost_answer")
+    _migrate_current(postgres_dsn, schema)
+    adapter = _adapter(postgres_dsn, schema)
+
+    @contextmanager
+    def loses_the_answer() -> Iterator[Any]:
+        with adapter.connection_factory() as conn:
+            yield conn
+        raise psycopg.OperationalError(CANARY)
+
+    stream_id = str(uuid4())
+    event = _event(origin_stream_id=stream_id, origin_seq=1, number=80)
+    with pytest.raises(AdapterRejected) as refused:
+        replace(adapter, connection_factory=loses_the_answer).submit_observation({"observation": event}, KEY)
+    assert (refused.value.code, refused.value.http_status) == ("audit-database-unavailable", 503)
+    assert "may have been stored" in str(refused.value) and CANARY not in str(refused.value)
+    assert adapter.stream_status({"origin_stream_id": stream_id}, None)["state"] == "received"
+    assert adapter.submit_observation({"observation": event}, KEY)["receipt"]["duplicate"]
+    assert len(adapter.read_observations({}, None)["observations"]) == 1
+
+
+def test_a_request_the_database_cannot_read_is_not_called_an_outage(postgres_dsn: str) -> None:
+    schema = _schema("audit_odd_requests")
+    _migrate_current(postgres_dsn, schema)
+    stream_id = str(uuid4())
+    event = _event(origin_stream_id=stream_id, origin_seq=1, number=81)
+    adapter = _adapter(postgres_dsn, schema)
+    receipt = adapter.submit_observation({"observation": event}, KEY)["receipt"]
+
+    with pytest.raises(AdapterRejected) as refused:
+        adapter.read_observations({"event_type": "a\0b"}, None)
+    assert (refused.value.code, refused.value.http_status) == ("audit-read-invalid", 422)
+    for spelled in ("urn:uuid:{}", "{{{}}}"):
+        same = spelled.format(stream_id)
+        assert adapter.stream_status({"origin_stream_id": same}, None)["state"] == "received"
+        assert len(adapter.read_observations({"origin_stream_id": same}, None)["observations"]) == 1
+        found = adapter.lookup_receipt({"receipt_id": spelled.format(receipt["receipt_id"])}, None)
+        assert found["state"] == "received"

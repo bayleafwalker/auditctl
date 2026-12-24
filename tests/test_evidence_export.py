@@ -292,3 +292,85 @@ def test_commands_round_trip_and_refuse_without_quoting(tmp_path: Path) -> None:
     refused = CliRunner().invoke(cli, [*arguments[:-1], str(tmp_path / "second")])
     assert refused.exit_code == 1 and "foreign_record" in refused.output
     assert SECRET not in refused.output and FOREIGN not in refused.output
+
+
+def _verdict(folder: Path, digest: str, now=NOW) -> str:
+    with pytest.raises(EvidenceRefused) as refused:
+        verify_export(folder, digest, scope=SCOPE, now=now)
+    return refused.value.code
+
+
+def test_a_gap_of_one_record_is_a_gap(tmp_path: Path) -> None:
+    folder, digest = _export(tmp_path, [_event(1, cites=[CITED]), _event(3)])
+    assert verify_export(folder, digest, scope=SCOPE, now=NOW)["stream_gaps"] == [
+        {"origin_stream_id": STREAM, "after": 1, "before": 3}
+    ]
+
+
+def test_a_deeply_nested_record_is_exported_like_any_other(tmp_path: Path) -> None:
+    nested: object = CITED
+    for _ in range(600):
+        nested = [nested]
+    folder, digest = _export(tmp_path, [_event(1, cites=[nested])])
+    assert verify_export(folder, digest, scope=SCOPE, now=NOW)["unresolved_artifacts"] == []
+
+
+def test_a_retry_is_kept_and_a_fork_is_refused(tmp_path: Path) -> None:
+    folder, digest = _export(tmp_path, [_event(1, cites=[CITED]), _event(1, cites=[CITED])])
+    assert verify_export(folder, digest, scope=SCOPE, now=NOW)["shards"][0]["line_count"] == 2
+
+    same_id, same_number = (
+        with_observation_envelope(_event(number, stream=None, summary=SECRET), origin_stream_id=STREAM, origin_seq=seq)
+        for number, seq in ((1, 2), (9, 1))
+    )
+    for number, other in enumerate((same_id, same_number)):
+        place = tmp_path / str(number)
+        place.mkdir()
+        with pytest.raises(EvidenceRefused, match="^conflicting_records") as refused:
+            _export(place, [_event(1, cites=[CITED]), other])
+        assert SECRET not in str(refused.value) and not (place / "set").exists()
+
+        # A set made by something else is refused as well.
+        shard = folder / "shards/events-2026-07-21.ndjson"
+        original, manifest = shard.read_bytes(), (folder / "manifest.json").read_bytes()
+        raw = b"".join(canonical_json(event).encode() + b"\n" for event in (_event(1, cites=[CITED]), other))
+        shard.write_bytes(raw)
+        entry = {**json.loads(manifest)["shards"][0], "byte_count": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+        assert _verdict(folder, _rewrite(folder, shards=[entry])) == "conflicting_records"
+        shard.write_bytes(original)
+        (folder / "manifest.json").write_bytes(manifest)
+
+
+def test_an_expired_artifact_is_not_exported(tmp_path: Path) -> None:
+    source = evidence.ArtifactSource(tmp_path / "result.txt", None, "2026-08-01T00:00:00Z")
+    with pytest.raises(EvidenceRefused, match="^expired"):
+        _export(tmp_path, artifacts=[source])
+    assert not (tmp_path / "set").exists()
+
+
+def test_one_name_or_artifact_given_twice_is_refused(tmp_path: Path) -> None:
+    shard = _shard(tmp_path / "one", [_event(1, cites=[CITED])])
+    other = _shard(tmp_path / "two", [_event(2)])
+    artifact = evidence.ArtifactSource(tmp_path / "result.txt", None, None)
+    for changed in ({"shards": [shard, other]}, {"artifacts": [artifact, artifact]}):
+        with pytest.raises(EvidenceRefused, match="^invalid_export"):
+            _export(tmp_path, **changed)
+
+
+def test_a_linked_folder_and_an_uncited_artifact_are_refused(tmp_path: Path) -> None:
+    folder, digest = _export(tmp_path)
+    (folder / "shards").rename(tmp_path / "elsewhere")
+    (folder / "shards").symlink_to(tmp_path / "elsewhere")
+    assert _verdict(folder, digest) == "unlisted_file"
+    (folder / "shards").unlink()
+    (tmp_path / "elsewhere").rename(folder / "shards")
+    verify_export(folder, digest, scope=SCOPE, now=NOW)
+
+    extra = b"nobody cites this"
+    name = hashlib.sha256(extra).hexdigest()
+    (folder / "artifacts/sha256" / name).write_bytes(extra)
+    [kept] = json.loads((folder / "manifest.json").read_bytes())["artifacts"]
+    added = _reference(
+        artifact={"kind": "artifact", "scope": SCOPE, "artifact_id": f"artifact:sha256:{name}"}, byte_count=len(extra)
+    )
+    assert _verdict(folder, _rewrite(folder, artifacts=[kept, added])) == "corrupted"
