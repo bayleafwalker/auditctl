@@ -1,0 +1,65 @@
+{
+  "schema_version": "verification-result/v1",
+  "context_id": "auditctl.vuoro-audit-adapter",
+  "contract_ref": {
+    "doc_id": "auditctl-central-observation-ingest",
+    "revision": "sha256:708ed68fb74a140c0d9c82f97fe1f1f3f2022b7ab54afdb32cbdf8ab88dba6e6"
+  },
+  "implementation_sha": "sha256:vuoro-audit-adapter-v1:b4d92dd37d0bee7f51143ff51bbcbd15d143fb0e2ed0f7ae22aac4bcc4dcab8f",
+  "depth": 2,
+  "environment": {
+    "backend": "disposable-local-postgresql with temporary NDJSON and SQLite",
+    "isolation": "adapter called directly; no HTTP service or issued identity",
+    "tool_versions": {
+      "postgresql": "16.16",
+      "python": "3.12.3",
+      "pytest": "9.1.1"
+    }
+  },
+  "execution": {
+    "seed": null,
+    "suite": "uv run --frozen pytest -q with PostgreSQL server binaries on PATH and AUDITCTL_TEST_ATTRIBUTION_QUERY set",
+    "passed": 899,
+    "failed": 1,
+    "skipped": 1,
+    "skip_reason": "release wheel is built by the release workflow"
+  },
+  "claims": [
+    {
+      "property": "the five served catalog operations remain registered with unchanged names, authorities, semantics and idempotency",
+      "result": "example-tested",
+      "evidence": [
+        "test_catalog_registers_owned_operations_with_explicit_transport_semantics",
+        "test_catalog_keeps_names_authority_and_transport_semantics"
+      ]
+    },
+    {
+      "property": "generated MCP tools bind one-to-one to those catalog operations and keep submit as a proposal separate from the four reads",
+      "result": "example-tested",
+      "evidence": [
+        "test_generated_sidecar_lists_the_five_audit_tools",
+        "test_submit_is_the_only_proposal_and_reads_stay_separate"
+      ]
+    },
+    {
+      "property": "a hosted-reviewer observation with dated evidence pointers and a transport idempotency key is admissible",
+      "result": "example-tested",
+      "evidence": [
+        "test_flake_observation_fixture_is_an_admissible_submit_record"
+      ]
+    },
+    {
+      "property": "local CLI import still does not load Vuoro or PostgreSQL",
+      "result": "example-tested",
+      "evidence": [
+        "test_local_capture_import_path_does_not_load_served_dependencies"
+      ]
+    }
+  ],
+  "counterexamples": [],
+  "notes": [
+    "Measured before this record was final: the only failure was the digest check that asks for it. It passed when run again with this packet in place.",
+    "Commissioned by the Auditctl MCP observation sink draft for vuoro-cloud#10 Decision 3. Disposable PostgreSQL and temporary repositories only; no deployment, live MCP catalog or hosted-bot lab. No earlier packet was edited.",
+    "The ratified central observation ingest contract revision is unchanged. MCP tool names and Cloud scope rows are defined in docs/contracts/mcp-observation-sink.md."
+  ]
+}

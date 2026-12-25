@@ -1,0 +1,52 @@
+{
+  "idempotency_key": "7c2e1a90-4b3d-4f11-9c8a-2d6e5f0a1b23:1:ad:0000000000000000000000000F",
+  "observation": {
+    "id": "ad:0000000000000000000000000F",
+    "ts": "2026-12-25T11:32:46Z",
+    "type": "review.finding",
+    "actor": "bot:kotona/flake",
+    "summary": "Hosted reviewer recorded a recurring audit-tool gap",
+    "detail": "Public MCP still has no Auditctl tool row; this observation cites the dated review.",
+    "refs": [
+      "sha:4d94fc01400c3f0106bdc69d372916a2d546aac6",
+      "pr:10"
+    ],
+    "source": "flake",
+    "metadata": {
+      "finding_id": "flake.recurring.mcp-audit-tools",
+      "observed_on": "2026-12-25",
+      "evidence_dated_at": "2026-12-25T11:32:46Z",
+      "runtime_session_id": "flake-session-2026-12-25",
+      "correlation_id": "vuoro-cloud#10"
+    },
+    "created_at": "2026-12-25T11:32:47Z",
+    "event_id": "ad:0000000000000000000000000F",
+    "schema_version": 1,
+    "record_class": "observation",
+    "origin_stream_id": "7c2e1a90-4b3d-4f11-9c8a-2d6e5f0a1b23",
+    "origin_seq": 1,
+    "event_type": "review.finding",
+    "runtime_session_id": "flake-session-2026-12-25",
+    "occurred_at": "2026-12-25T11:32:46Z",
+    "basis_revision": null,
+    "correlation_id": "vuoro-cloud#10",
+    "causation_id": null,
+    "payload": {
+      "summary": "Hosted reviewer recorded a recurring audit-tool gap",
+      "detail": "Public MCP still has no Auditctl tool row; this observation cites the dated review.",
+      "refs": [
+        "sha:4d94fc01400c3f0106bdc69d372916a2d546aac6",
+        "pr:10"
+      ],
+      "source": "flake",
+      "metadata": {
+        "finding_id": "flake.recurring.mcp-audit-tools",
+        "observed_on": "2026-12-25",
+        "evidence_dated_at": "2026-12-25T11:32:46Z",
+        "runtime_session_id": "flake-session-2026-12-25",
+        "correlation_id": "vuoro-cloud#10"
+      }
+    },
+    "payload_sha256": "e9376a20cbb892b8390b25d2848f26e318a3d915dd994343e8f287c98c562c58"
+  }
+}
