@@ -21,6 +21,11 @@ release with version 1.0.0. After an addition, raise `contractVersion`, and list
 retain the new version when it is released. A breaking change needs a new contract ID,
 and the old one stays.
 
+Version 1.1.0 adds the MCP tool projection. `contract.json` marks the five
+served operations public and names one tool for each. The generated
+`mcp-tools.json` sidecar is definition-only. See
+[mcp-observation-sink.md](mcp-observation-sink.md).
+
 At run time auditctl reads the schemas with a small validator of its own, because local
 capture has no validation dependency. It refuses to load a schema with a keyword that
 it does not implement. Tests compare its verdicts with `jsonschema`.

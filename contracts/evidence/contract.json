@@ -1,11 +1,11 @@
 {
-  "contractVersion": "1.0.0",
+  "contractVersion": "1.1.0",
   "exposures": {
-    "submitObservation": "internal",
-    "lookupReceipt": "internal",
-    "listObservations": "internal",
-    "streamStatus": "internal",
-    "schemaCompatibility": "internal"
+    "submitObservation": "public",
+    "lookupReceipt": "public",
+    "listObservations": "public",
+    "streamStatus": "public",
+    "schemaCompatibility": "public"
   },
   "byteBounds": {
     "submitObservation": {
@@ -48,6 +48,38 @@
         "200": 4096,
         "503": 4096
       }
+    }
+  },
+  "mcpTools": {
+    "submitObservation": {
+      "name": "audit_observation_submit",
+      "title": "Submit an audit observation",
+      "description": "Write one complete local observation envelope. A transport idempotency key is required. Exact retry is the origin stream, sequence and record hash. This records what was observed or decided; it does not settle work or grant an effect.",
+      "intent": "proposal"
+    },
+    "lookupReceipt": {
+      "name": "audit_receipt_lookup",
+      "title": "Look up an audit receipt",
+      "description": "Read one receipt by exactly one receipt ID or event ID. Unknown means this ledger has not received it, not that nothing happened.",
+      "intent": "read"
+    },
+    "listObservations": {
+      "name": "audit_observation_list",
+      "title": "List audit observations",
+      "description": "Read at most 100 observations after an ingest offset. An empty page is not proof that nothing happened. missing_observations is always unknown.",
+      "intent": "read"
+    },
+    "streamStatus": {
+      "name": "audit_stream_status",
+      "title": "Read producer stream status",
+      "description": "Read the contiguous producer cursor for one origin stream. Sequence 0 with state unknown means nothing was received, not that the stream is empty.",
+      "intent": "read"
+    },
+    "schemaCompatibility": {
+      "name": "audit_schema_compatibility",
+      "title": "Read audit schema compatibility",
+      "description": "Read installed schema and runtime-role compatibility. The check is read-only and fails closed; it never migrates.",
+      "intent": "read"
     }
   }
 }

@@ -60,7 +60,9 @@ Importing the local CLI does not import Vuoro or PostgreSQL.
 [`docs/contracts/central-observation-ingest.md`](docs/contracts/central-observation-ingest.md)
 defines its closed observation/decision record vocabulary and PostgreSQL receipt semantics,
 [`docs/contracts/evidence-contract.md`](docs/contracts/evidence-contract.md) its generated
-schemas, record versions and exported evidence sets, while
+schemas, record versions and exported evidence sets,
+[`docs/contracts/mcp-observation-sink.md`](docs/contracts/mcp-observation-sink.md) the
+definition-only MCP tool projection of those five operations, while
 [`docs/operations/central-schema-migrations.md`](docs/operations/central-schema-migrations.md)
 documents explicit deployment migration and compatibility commands. Normal
 `auditctl` startup never connects to or migrates the central schema.

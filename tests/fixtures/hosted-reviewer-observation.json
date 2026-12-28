@@ -1,0 +1,52 @@
+{
+  "idempotency_key": "7c2e1a90-4b3d-4f11-9c8a-2d6e5f0a1b23:1:ad:0000000000000000000000000F",
+  "observation": {
+    "id": "ad:0000000000000000000000000F",
+    "ts": "2026-12-25T11:32:46Z",
+    "type": "review.finding",
+    "actor": "bot:example/reviewer",
+    "summary": "Hosted reviewer recorded a recurring audit-tool gap",
+    "detail": "An audit tool is missing from the example catalog; this observation cites the dated review.",
+    "refs": [
+      "sha:0123456789abcdef0123456789abcdef01234567",
+      "pr:1"
+    ],
+    "source": "example-reviewer",
+    "metadata": {
+      "finding_id": "example.recurring.mcp-audit-tools",
+      "observed_on": "2026-12-25",
+      "evidence_dated_at": "2026-12-25T11:32:46Z",
+      "runtime_session_id": "example-session-2026-12-25",
+      "correlation_id": "example-correlation-1"
+    },
+    "created_at": "2026-12-25T11:32:47Z",
+    "event_id": "ad:0000000000000000000000000F",
+    "schema_version": 1,
+    "record_class": "observation",
+    "origin_stream_id": "7c2e1a90-4b3d-4f11-9c8a-2d6e5f0a1b23",
+    "origin_seq": 1,
+    "event_type": "review.finding",
+    "runtime_session_id": "example-session-2026-12-25",
+    "occurred_at": "2026-12-25T11:32:46Z",
+    "basis_revision": null,
+    "correlation_id": "example-correlation-1",
+    "causation_id": null,
+    "payload": {
+      "summary": "Hosted reviewer recorded a recurring audit-tool gap",
+      "detail": "An audit tool is missing from the example catalog; this observation cites the dated review.",
+      "refs": [
+        "sha:0123456789abcdef0123456789abcdef01234567",
+        "pr:1"
+      ],
+      "source": "example-reviewer",
+      "metadata": {
+        "finding_id": "example.recurring.mcp-audit-tools",
+        "observed_on": "2026-12-25",
+        "evidence_dated_at": "2026-12-25T11:32:46Z",
+        "runtime_session_id": "example-session-2026-12-25",
+        "correlation_id": "example-correlation-1"
+      }
+    },
+    "payload_sha256": "2aefe6a39d26a35c7cac773409babfc0cb442f8cf0704e70db381cf3cdd8f26e"
+  }
+}
