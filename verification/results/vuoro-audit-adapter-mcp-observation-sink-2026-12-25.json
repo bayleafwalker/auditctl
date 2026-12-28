@@ -45,7 +45,7 @@
       "property": "a hosted-reviewer observation with dated evidence pointers and a transport idempotency key is admissible",
       "result": "example-tested",
       "evidence": [
-        "test_flake_observation_fixture_is_an_admissible_submit_record"
+        "test_hosted_reviewer_observation_fixture_is_an_admissible_submit_record"
       ]
     },
     {
@@ -59,7 +59,8 @@
   "counterexamples": [],
   "notes": [
     "Measured before this record was final: the only failure was the digest check that asks for it. It passed when run again with this packet in place.",
-    "Commissioned by the Auditctl MCP observation sink draft for vuoro-cloud#10 Decision 3. Disposable PostgreSQL and temporary repositories only; no deployment, live MCP catalog or hosted-bot lab. No earlier packet was edited.",
-    "The ratified central observation ingest contract revision is unchanged. MCP tool names and Cloud scope rows are defined in docs/contracts/mcp-observation-sink.md."
+    "Commissioned by the Auditctl MCP observation sink draft. Disposable PostgreSQL and temporary repositories only; no deployment, live MCP catalog or hosted-bot lab. No earlier packet was edited.",
+    "The ratified central observation ingest contract revision is unchanged. MCP tool names are defined in docs/contracts/mcp-observation-sink.md.",
+    "After the recorded run, the reviewer fixture and its test were renamed, the fixture values replaced with synthetic ones and its payload digest recomputed. The counts above describe the recorded run."
   ]
 }

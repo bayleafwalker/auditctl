@@ -1,7 +1,6 @@
 ---
 doc_id: auditctl-mcp-observation-sink
 status: proposed
-governing_decision: bayleafwalker/vuoro-cloud#10 Decision 3
 ---
 
 # MCP observation sink
@@ -9,9 +8,11 @@ governing_decision: bayleafwalker/vuoro-cloud#10 Decision 3
 This page is the owner-side MCP tool contract for the five served audit
 operations already defined in
 [central-observation-ingest.md](central-observation-ingest.md). It does not
-grant a hosted bot, open `/mcp`, or add a `vuoro-cloud` `MCP_TOOL_SCOPES` row.
-A generated tool list is definition-only: it is not a handler, route, grant,
-or authorization decision.
+grant a hosted bot or open a transport. A generated tool list is
+definition-only: it is not a handler, route, grant, or authorization decision.
+Whether and how a hosted edge exposes these operations is decided by that edge.
+These tool names become a public contract with the release that ships contract
+1.1.0.
 
 ## Why the sidecar was empty
 
@@ -40,38 +41,16 @@ stay domain-qualified. The binding path is the catalog operation.
 
 `VuoroAuditAdapter` already registers those catalog operations. Local CLI
 import still does not load Vuoro or PostgreSQL. Composition, identity, and
-MCP transport remain with Vuoro and vuoro-cloud.
+MCP transport remain with Vuoro and the hosting edge.
 
 Submit stays a proposal. Ingestion records an observation or a decision. It
 does not settle work, accept a judgement, or apply an effect. Reads keep the
 existing unknown-not-zero rule: a missing receipt, an unseen stream, and an
 empty page are unknown.
 
-## Proposed vuoro-cloud scope rows
-
-Current Cloud `MCP_TOOL_SCOPES` has no Auditctl row, so a tool without a row
-is already `403 insufficient_scope`. These rows are a proposal for a later
-Cloud change. They are not live.
-
-| MCP tool | Proposed `MCP_TOOL_SCOPES` | Kind |
-| --- | --- | --- |
-| `audit_observation_submit` | `vuoro:audit.observation.submit` | write |
-| `audit_receipt_lookup` | `vuoro:audit.read` | read |
-| `audit_observation_list` | `vuoro:audit.read` | read |
-| `audit_stream_status` | `vuoro:audit.read` | read |
-| `audit_schema_compatibility` | `vuoro:audit.read` | read |
-
-Read and write stay separate. An `audit-observer` profile such as Flake may
-hold the read scope. Submit is a distinct grant. Neither profile receives
-`vuoro:work.claim`, sprint, lifecycle, admin, or effect-apply authority.
-
-Cloud owner and admin roles currently hold `audit:read`. The served adapter
-requires `audit.observation.read` and `audit.observation.submit`. Mapping
-those vocabularies is a Cloud composition decision, not an auditctl grant.
-
 ## Hosted reviewer mapping
 
-A hosted reviewer such as Flake maps one recurring finding to one
+A hosted reviewer maps one recurring finding to one
 `observation` record. The closed record class stays `observation` unless a
 later owner decision admits a hosted `decision`. Advisory text is not
 Sprintctl acceptance.
@@ -94,34 +73,6 @@ canonical hash, and the same transport idempotency key. The suggested key is
 event identity. After a gap, `audit_stream_status` reports
 `next_expected_seq`; the producer does not invent a missing sequence.
 
-The actor is the bot principal, for example `bot:kotona/flake`, not the
+The actor is the bot principal, for example `bot:example/reviewer`, not the
 approving human. `source` names the reviewer. The worked example is
-[`tests/fixtures/flake-observation.json`](../../tests/fixtures/flake-observation.json).
-
-## Remaining gates
-
-Landing this contract does not make the tools callable on public MCP.
-
-1. vuoro-cloud Decision 3 must accept Auditctl MCP tools, or keep Flake on
-   work-read plus optional evidence.
-2. Cloud must add the scope rows above and map them onto adapter authorities.
-3. Vuoro composition must publish the generated tools and bind each call to
-   the existing catalog handler, with the submit idempotency key.
-4. Hosted-bot `/mcp` admission remains a separate Cloud decision. Current
-   `/mcp` still refuses every `vuo_*` bearer.
-
-Until those gates close, `"tools"` in this repository is the owner
-definition. It is not a live catalog.
-
-## Open decisions for Juha
-
-1. Keep all five operations public, or project only the four reads until
-   submit is separately granted.
-2. Confirm the snake_case MCP names, or choose another stable grammar.
-3. Confirm the proposed Cloud scopes and the `audit:read` versus
-   `audit.observation.read` mapping.
-4. Whether `audit-observer` receives submit on the first lab, or read-only
-   first.
-5. Whether a hosted reviewer may ever submit `record_class: decision`.
-6. Whether each bot principal owns one origin stream for the workspace, or
-   one stream per repository.
+[`tests/fixtures/hosted-reviewer-observation.json`](../../tests/fixtures/hosted-reviewer-observation.json).

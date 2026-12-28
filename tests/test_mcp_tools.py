@@ -23,7 +23,9 @@ MANIFEST = json.loads((BUNDLE / "operation-manifest.json").read_text())
 RETAINED = json.loads(
     (ROOT / "contracts/retained/auditctl-evidence-1.0.0/mcp-tools.json").read_text()
 )
-FLAKE = json.loads((ROOT / "tests/fixtures/flake-observation.json").read_text())
+REVIEWER = json.loads(
+    (ROOT / "tests/fixtures/hosted-reviewer-observation.json").read_text()
+)
 CATALOG = {spec["name"]: spec for spec in catalog_operation_specs()}
 
 EXPECTED = {
@@ -68,15 +70,6 @@ EXPECTED = {
         "handler": "schema_compatibility",
     },
 }
-
-PROPOSED_CLOUD_SCOPES = {
-    "audit_observation_submit": "vuoro:audit.observation.submit",
-    "audit_receipt_lookup": "vuoro:audit.read",
-    "audit_observation_list": "vuoro:audit.read",
-    "audit_stream_status": "vuoro:audit.read",
-    "audit_schema_compatibility": "vuoro:audit.read",
-}
-
 
 def test_retained_1_0_0_sidecar_records_the_historical_empty_tool_list() -> None:
     assert RETAINED["contractVersion"] == "1.0.0"
@@ -137,10 +130,7 @@ def test_submit_is_the_only_proposal_and_reads_stay_separate() -> None:
         "audit_stream_status",
         "audit_schema_compatibility",
     }
-    assert set(PROPOSED_CLOUD_SCOPES) == set(intents)
-    assert PROPOSED_CLOUD_SCOPES["audit_observation_submit"] != PROPOSED_CLOUD_SCOPES[
-        "audit_observation_list"
-    ]
+    assert set(intents) == {expected["name"] for expected in EXPECTED.values()}
     submit = CATALOG["audit.observation.submit"]
     assert submit["idempotency"] == "required"
     assert all(
@@ -150,23 +140,23 @@ def test_submit_is_the_only_proposal_and_reads_stay_separate() -> None:
     )
 
 
-def test_flake_observation_fixture_is_an_admissible_submit_record() -> None:
-    observation = FLAKE["observation"]
+def test_hosted_reviewer_observation_fixture_is_an_admissible_submit_record() -> None:
+    observation = REVIEWER["observation"]
     contract.check("SubmitRequest", {"observation": observation})
     validate_event_object(observation)
     prepared = prepare_observation(observation)
     assert observation["record_class"] == "observation"
-    assert observation["actor"] == "bot:kotona/flake"
-    assert observation["source"] == "flake"
-    assert observation["metadata"]["finding_id"] == "flake.recurring.mcp-audit-tools"
+    assert observation["actor"] == "bot:example/reviewer"
+    assert observation["source"] == "example-reviewer"
+    assert observation["metadata"]["finding_id"] == "example.recurring.mcp-audit-tools"
     assert observation["metadata"]["observed_on"] == "2026-12-25"
     assert observation["occurred_at"] == observation["ts"] == "2026-12-25T11:32:46Z"
     validate_refs(observation["refs"])
     assert observation["refs"] == [
-        "sha:4d94fc01400c3f0106bdc69d372916a2d546aac6",
-        "pr:10",
+        "sha:0123456789abcdef0123456789abcdef01234567",
+        "pr:1",
     ]
-    assert FLAKE["idempotency_key"] == (
+    assert REVIEWER["idempotency_key"] == (
         f"{observation['origin_stream_id']}:{observation['origin_seq']}:{observation['event_id']}"
     )
     submit = next(
@@ -178,7 +168,7 @@ def test_flake_observation_fixture_is_an_admissible_submit_record() -> None:
 
 
 def test_a_bare_date_or_url_is_not_an_admissible_evidence_pointer() -> None:
-    for ref in ("2026-12-25", "https://github.com/bayleafwalker/vuoro-cloud/pull/10"):
+    for ref in ("2026-12-25", "https://github.com/example/example/pull/1"):
         try:
             validate_refs([ref])
         except ValueError as error:
